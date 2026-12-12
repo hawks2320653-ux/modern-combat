@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b20">
+<title>OPEN WORLD: UNTAMED</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b20;color:#fff;font-family:system-ui,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:env(safe-area-inset-top,14px);left:18px;right:18px;display:flex;justify-content:space-between}.brand{font-size:12px;letter-spacing:.2em;font-weight:900;text-shadow:0 2px 10px #000}.pill,button{border:1px solid #ffffff55;background:#07130fbb;color:white;border-radius:12px;padding:11px 14px;font-weight:800}.bottom{position:absolute;left:18px;bottom:18px;font-size:11px;text-shadow:0 2px 8px #000}.actions{position:absolute;right:16px;bottom:16px;display:flex;gap:8px;pointer-events:auto}#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#07130fbb;padding:20px}#panel{max-width:460px;padding:28px;border:1px solid #ffffff44;border-radius:22px;background:#0b1715ee}h1{font-size:clamp(30px,8vw,48px);line-height:.95;margin:0 0 14px}p{color:#c5d1c8;line-height:1.7;font-size:13px}#play{width:100%;background:#d9e8cf;color:#142017;border:0;margin-top:10px;padding:16px}.touch{display:none;position:fixed;inset:0;pointer-events:none}.stick{position:absolute;left:22px;bottom:30px;width:118px;height:118px;border:1px solid #ffffff77;border-radius:50%;background:#07130f66;pointer-events:auto}.nub{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#e8f1df99}.look{position:absolute;right:0;top:20%;width:55%;height:55%;pointer-events:auto}.touch button{position:absolute;right:20px;bottom:35px;pointer-events:auto}@media(pointer:coarse){.touch{display:block}.bottom{bottom:160px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div class="top"><div class="brand">UNTAMED // OPEN WORLD</div><div class="pill" id="clock">DAY 08:30</div></div><div class="bottom" id="status">WILDERNESS · SECTOR 01</div><div class="actions"><button id="view">視点切替</button><button id="full">全画面</button></div></div>
+<div class="touch"><div class="stick" id="stick"><div class="nub" id="nub"></div></div><div class="look" id="look"></div><button id="jump">JUMP</button></div>
+<div id="start"><div id="panel"><div style="letter-spacing:.25em;color:#a9c69e;font-size:10px">A NEW WORLD AWAITS</div><h1>OPEN WORLD:<br><span style="color:#b8d0a9">UNTAMED</span></h1><p>森、山、川が広がる自然のフィールドを自由に探索する3Dオープンワールド。PC・iPadの操作に対応した開発プロトタイプです。</p><button id="play">WORLDに入る →</button><p style="font-size:10px">PC：WASD移動・マウス視点・Spaceジャンプ<br>iPad：左スティック移動・右側スワイプで視点操作</p></div></div>
+<script type="module">
+import * as THREE from 'three';
+const mount=document.querySelector('#game'),scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bb9c2);scene.fog=new THREE.FogExp2(0xa8b9ad,.0034);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x46523a,1.4));
+const sun=new THREE.DirectionalLight(0xffe5bd,2.7);sun.position.set(-90,130,55);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const groundMat=mat(0x52694a),bark=mat(0x594536),leaves=[mat(0x294b35),mat(0x35583a),mat(0x496644)];
+function heightAt(x,z){return 2.4*Math.sin(x*.026)*Math.cos(z*.021)+1.25*Math.sin((x+z)*.047)+.55*Math.cos(z*.11+x*.07)}
+const geo=new THREE.PlaneGeometry(420,420,150,150);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,heightAt(pos.getX(i),pos.getZ(i)));geo.computeVertexNormals();const land=new THREE.Mesh(geo,groundMat);land.receiveShadow=true;scene.add(land);
+let seed=123456;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const trunkGeo=new THREE.CylinderGeometry(.22,.42,5.5,7),crownGeo=new THREE.ConeGeometry(3.1,8,8);
+for(let i=0;i<420;i++){const x=(rand()-.5)*390,z=(rand()-.5)*390;if(Math.abs(x)<12&&Math.abs(z)<12)continue;const g=new THREE.Group(),tr=new THREE.Mesh(trunkGeo,bark),cr=new THREE.Mesh(crownGeo,leaves[Math.floor(rand()*3)]);tr.position.y=2.7;cr.position.y=7.2;cr.scale.setScalar(.8+rand()*.6);tr.castShadow=cr.castShadow=true;g.add(tr,cr);g.position.set(x,heightAt(x,z),z);g.rotation.y=rand()*6.28;scene.add(g)}
+for(let i=0;i<28;i++){const h=24+rand()*38,w=18+rand()*22,m=new THREE.Mesh(new THREE.ConeGeometry(w,h,5),mat(0x71877c));m.position.set(-190+i*15,h/2-4,-190);m.castShadow=true;scene.add(m)}
+const water=new THREE.Mesh(new THREE.PlaneGeometry(420,15),new THREE.MeshStandardMaterial({color:0x477d86,roughness:.22,metalness:.15,transparent:true,opacity:.8}));water.rotation.x=-Math.PI/2;water.position.set(0,1.3,32);scene.add(water);
+const player=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,4,8),mat(0x263b35));body.position.y=1;player.add(body);player.position.set(0,heightAt(0,0),0);scene.add(player);
+let yaw=0,pitch=-.12,third=true,started=false,vy=0,onGround=true;const keys={};addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+(third?1.5:1.55),player.position.z);if(third){camera.position.set(target.x-Math.sin(yaw)*6,target.y+2.2,target.z-Math.cos(yaw)*6)}else camera.position.copy(target);camera.lookAt(target.x+Math.sin(yaw)*10,target.y+Math.sin(pitch)*10,target.z+Math.cos(yaw)*10)}
+document.querySelector('#view').onclick=()=>{third=!third};document.querySelector('#full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+document.querySelector('#play').onclick=()=>{started=true;document.querySelector('#start').remove();renderer.domElement.requestPointerLock?.()};
+document.querySelector('#jump').onclick=()=>{if(onGround){vy=8;onGround=false}};
+addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.002;pitch=Math.max(-.8,Math.min(.5,pitch-e.movementY*.002))}});
+let joyX=0,joyY=0;const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let drag=false;
+stick.addEventListener('pointerdown',e=>{drag=true;stick.setPointerCapture(e.pointerId)});stick.addEventListener('pointermove',e=>{if(!drag)return;const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joyX=Math.cos(a)*d/42;joyY=Math.sin(a)*d/42;nub.style.transform='translate('+joyX*35+'px,'+joyY*35+'px)'});function stop(){drag=false;joyX=joyY=0;nub.style.transform=''}stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
+const look=document.querySelector('#look');let lx=0,ly=0;look.addEventListener('pointerdown',e=>{lx=e.clientX;ly=e.clientY;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(!e.buttons)return;yaw-=(e.clientX-lx)*.008;pitch=Math.max(-.8,Math.min(.5,pitch-(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY});
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(started){let f=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)-joyY;let s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX;const len=Math.hypot(f,s)||1;f/=len;s/=len;const speed=keys.ShiftLeft?11:6;player.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;player.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;player.position.y+=vy*dt;vy-=19*dt;const floor=heightAt(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;vy=0;onGround=true}document.querySelector('#status').textContent='WILDERNESS · X '+player.position.x.toFixed(0)+' / Z '+player.position.z.toFixed(0);updateCamera();}renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&onGround){vy=8;onGround=false}});
+</script>
+</body></html>
