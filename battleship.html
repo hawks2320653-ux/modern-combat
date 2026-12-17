@@ -279,6 +279,10 @@ canvas{display:block;width:100%;height:100%}
 </script>
 </head>
 <body>
+<div style="position:fixed;left:0;right:0;top:calc(86px + env(safe-area-inset-top,0px));display:flex;gap:8px;justify-content:center;z-index:5;pointer-events:none">
+<button type="button" id="ammo" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffd36b;font-weight:700">弾：徹甲弾</button>
+<button type="button" id="cine" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#cfe8f5">着弾カメラ ON</button></div>
+<div id="extra" style="position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));text-align:center;color:#ffd36b;font:700 14px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="game"></div>
 <div id="hud">
   <div id="vig"></div>
@@ -364,10 +368,12 @@ canvas{display:block;width:100%;height:100%}
     <div style="font-size:11px;color:#93c5dc;margin-top:12px;font-weight:700">出撃艦艇を選択</div>
     <div id="shiplist"></div>
     <button type="button" class="btn" id="play">出撃　→</button>
+    <div id="shop" style="margin-top:10px"><p id="pt" style="color:#ffe066;font-weight:700;margin:4px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
     <div id="net">
       <div style="font-size:11px;color:#93c5dc;margin-top:14px;font-weight:700">オンライン（2人）　艦を選んでから</div>
       <button type="button" class="btn" id="netHost">部屋を作る（対戦）</button>
       <button type="button" class="btn" id="netCoop">部屋を作る（協力してAI艦隊と戦う）</button>
+      <button type="button" class="btn" id="netCrew">部屋を作る（2人で1隻：自分が操艦）</button>
       <div style="display:flex;gap:8px;align-items:stretch">
         <input id="netCode" inputmode="numeric" maxlength="4" placeholder="4桁の番号" aria-label="部屋番号">
         <button type="button" class="btn" id="netJoin">参加する</button>
@@ -1768,7 +1774,7 @@ function spawn(k) {
   if (!player) return null;
   const a = Math.random() * TAU, d = rnd(520, 720);
   if (k === 'bb') { const pool = bbPool(wave); k = pool[Math.floor(Math.random() * pool.length)]; }
-  const s = mkShip(enemyDef(k));
+  const s = mkEnemy(k);
   s.kind = k; s.id = ++uid;
   s.x = player.x + Math.cos(a) * d;
   s.z = player.z + Math.sin(a) * d;
@@ -1784,6 +1790,9 @@ function nextWave() {
   for (let i = 0; i < nd; i++) spawn('dd');
   for (let i = 0; i < nc; i++) spawn('cr');
   let bn = '';
+  if (wave >= 2) for (let i = 0; i < 1 + (wave > 5); i++) spawn('sub');
+  if (wave >= 2) for (let i = 0; i < Math.min(5, wave); i++) spawn('air');
+  if (wave % 5 === 0) bn = spawn('boss').type;
   for (let i = 0; i < nb; i++) {
     const bb = spawn('bb');
     if (bb) bn = bb.type;
@@ -1829,14 +1838,24 @@ function inShip(s, p) {
 
 let combo = 0, lastKill = -99;
 let conn = null, foeShip = null, netMode = 'duel', isHost = false, waiting = false, myReady = false, mateReady = false, uid = 0;
-const coop = () => !!foeShip && netMode === 'coop';
+const coop = () => !!foeShip && netMode !== 'duel';
+const crew = () => !!foeShip && netMode === 'crew';
 const enemyDef = k => {
+  if (k === 'sub') return { ...DEF.dd, enemy: true, tp: [], col: 0x1d252b, hp: 220, spd: 8, pts: 250, type: '潜水艦', dmg: 90 };
+  if (k === 'boss') { const b = enemyDef('superyamato'); return { ...b, hp: b.hp * 2, pts: 3000, type: '超弩級戦艦「冥王」', col: 0x3a1f22 }; }
   if (DEF[k]) return { ...DEF[k], enemy: true };
   const b = SHIPS[k];
   return { ...b, enemy: true, hp: Math.round(b.hp * 0.8), dmg: Math.round(b.dmg * 0.45), rmax: b.rmax * 1.35, type: b.name, pts: Math.round(b.hp * 0.6) };
 };
 function dmgShip(s, n, x, y, z) {
   if (!s || s.sink) return;
+  if (s === player) n *= 1 - 0.06 * save.armor;
+  else if (hitAmmo) {
+    const small = s.type === '潜水艦' || s.L < 100;
+    n *= hitAmmo === 'ap' ? (small ? 0.8 : 1.35) : hitAmmo === 'he' ? (small ? 1.4 : 0.9) : 0.4;
+    n *= 1 + 0.08 * save.gun;
+    if (hitAmmo === 'he' && Math.random() < 0.3) s.burn = 6;
+  }
   if (s.remote) {
     boom(x, y, z, n > 40 ? 9 : 5);
     if (coop() && !isHost) netSend({ t: 'hit', id: s.id, n });
@@ -1862,10 +1881,19 @@ function dmgShip(s, n, x, y, z) {
 }
 
 function updShells(dt) {
+  updShellsRaw(dt * (cine && !foeShip && cine.s.vy < 0 ? 0.4 : 1));
+  hitAmmo = null;
+}
+function updShellsRaw(dt) {
   for (let i = shells.length - 1; i >= 0; i--) {
     const s = shells[i];
     s.t += dt;
     const p = s.m.position;
+    hitAmmo = s.ammo;
+    if (s.ammo === 'aa' && s.own) {
+      const f = foes.find(e => e.kind === 'air' && !e.sink && Math.hypot(e.x - p.x, e.z - p.z) < 45 && s.t > 0.3);
+      if (f) { dmgShip(f, 50, f.x, 45, f.z); puff(f.x, 45, f.z, 0, 0, 0, 1.2, 6, 20, 0x222222, 0.8, false); }
+    }
     p.x += s.vx * dt; p.y += s.vy * dt; p.z += s.vz * dt;
     if (s.torpedo) {
       p.y = waveH(p.x, p.z, tt) - 0.9;
@@ -1915,6 +1943,7 @@ function updShells(dt) {
 let pReload = 0, secondaryReload = 0, torpedoReload = 0, airReload = 0;
 
 function toggleAircraft() {
+  if (crew() && !isHost) return;
   if (!started || over || paused || player?.sink || !player) return;
   if (flightMode) {
     scene.remove(flightCraft); flightCraft = null; flightMode = null;
@@ -1923,6 +1952,8 @@ function toggleAircraft() {
     toast('艦に帰艦',1.4);
     return;
   }
+  if (airCool > 0 || fuel < 20) return toast(airCool > 0 ? `再出撃まで ${Math.ceil(airCool)}秒` : '給油中です', 1.5);
+  airHp = 100;
   flightMode = player.type.includes('空母') ? 'fighter' : 'heli';
   flightCraft = makeAircraft(flightMode);
   flightX = player.x; flightY = player.g.position.y + player.H + 9; flightZ = player.z;
@@ -1933,6 +1964,150 @@ function toggleAircraft() {
   toast(flightMode === 'fighter' ? '戦闘機 発艦！' : 'ヘリコプター 離艦！',1.8);
 }
 
+function aimTurrets(dt) {
+  const wrap = q => Math.atan2(Math.sin(q), Math.cos(q));
+  const a = crew() && isHost ? { x: foeShip.net.ax, z: foeShip.net.az } : tgtPoint;
+  const rel = Math.atan2(a.x - player.x, a.z - player.z) - player.h;
+  for (const t of player.tur) {
+    const c = t.g.position.z >= 0 ? 0 : Math.PI, d = wrap(rel - c), want = c + clamp(d, -2.4, 2.4);
+    const e = wrap(want - t.g.rotation.y);
+    t.g.rotation.y += clamp(e, -1.6 * dt, 1.6 * dt);
+    t.ready = Math.abs(d) <= 2.42 && Math.abs(e) < 0.15;
+  }
+}
+// ---- fuel, flak, enemy air and submarines
+let fuel = 100, airHp = 100, airCool = 0, flakT = 0, aaT = 0;
+const AMMO = [['ap', '徹甲弾'], ['he', '榴弾'], ['aa', '対空弾']];
+let ammo = 0, hitAmmo = null, cine = null, cineOn = true, cineAt = -99, banked = 0, weather = -1;
+const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, montana: 5000 };
+let save = { pt: 0, own: [], gun: 0, armor: 0 };
+try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}')); } catch (e) {}
+const store = () => { try { localStorage.setItem('irontide', JSON.stringify(save)); } catch (e) {} };
+const cost = k => save.own.includes(k) ? 0 : COST[k] ?? 1500;
+function shopUI() {
+  $('#pt').textContent = `戦果ポイント ${save.pt}`;
+  for (const [id, key, label] of [['upGun', 'gun', '主砲強化'], ['upArmor', 'armor', '装甲強化']])
+    $('#' + id).textContent = save[key] >= 5 ? `${label} 最大` : `${label} Lv${save[key]}→${save[key] + 1}（${1000 * (save[key] + 1)}）`;
+  for (const b of $('#start').querySelectorAll('.sp')) {
+    const c = cost(b.dataset.k);
+    let tag = b.querySelector('.lock');
+    if (!tag) { tag = document.createElement('small'); tag.className = 'lock'; b.appendChild(tag); }
+    tag.textContent = c ? `🔒 ${c}pt で解放` : '';
+  }
+}
+function setupExtras() {
+  const list = $('#start').querySelector('.sp').parentElement;
+  list.onclick = e => {
+    const b = e.target.closest('.sp');
+    if (!b) return;
+    const k = b.dataset.k, c = cost(k);
+    if (c) {
+      if (save.pt < c) { $('#pt').textContent = `ポイントが足りません（${save.pt} / ${c}）`; return; }
+      save.pt -= c; save.own.push(k); store();
+    }
+    selShip = k; markSel(); setPlayer(k); shopUI();
+  };
+  for (const [id, key] of [['upGun', 'gun'], ['upArmor', 'armor']]) $('#' + id).onclick = () => {
+    const c = 1000 * (save[key] + 1);
+    if (save[key] < 5 && save.pt >= c) { save.pt -= c; save[key]++; store(); shopUI(); }
+  };
+  $('#ammo').onclick = cycleAmmo;
+  $('#cine').onclick = () => { cineOn = !cineOn; cine = null; $('#cine').textContent = '着弾カメラ ' + (cineOn ? 'ON' : 'OFF'); };
+  addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) cycleAmmo(); });
+  shopUI();
+}
+function cycleAmmo() { ammo = (ammo + 1) % 3; $('#ammo').textContent = '弾：' + AMMO[ammo][1]; }
+const spot = new THREE.SpotLight(0xdfeaff, 0, 900, 0.16, 0.5, 0);
+scene.add(spot, spot.target);
+const rainGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 1400 }, () => new THREE.Vector3((Math.random() - 0.5) * 160, Math.random() * 80 - 20, (Math.random() - 0.5) * 160)));
+const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xb8d0e0, size: 0.35, transparent: true, opacity: 0.7 }));
+rain.visible = false; rain.frustumCulled = false; scene.add(rain);
+const WEATHER = [['夕焼け', 0.00085, 4, 1.06, 0xbfaea5], ['晴天', 0.0006, 4.6, 1.12, 0x9bbbd0], ['嵐', 0.0022, 1.2, 0.75, 0x4a545c], ['濃霧', 0.0036, 1.8, 0.95, 0xa9b2b6], ['夜戦', 0.0012, 0.5, 0.42, 0x1a2638]];
+function updWorld(dt) {
+  const w = Math.max(0, wave - 1) % WEATHER.length;
+  if (w !== weather) {
+    weather = w;
+    const [name, fog, light, exp, col] = WEATHER[w];
+    scene.fog.density = seaMat.uniforms.uFogDensity.value = fog;
+    scene.fog.color.set(col); sun.intensity = light; renderer.toneMappingExposure = exp;
+    rain.visible = w === 2;
+    if (wave > 1) toast('天候：' + name, 2);
+  }
+  if (rain.visible) {
+    rain.position.set(camera.position.x, camera.position.y - ((tt * 45) % 30), camera.position.z);
+    player.g.rotation.z += Math.sin(tt * 1.3) * 0.07; player.g.rotation.x += Math.sin(tt * 0.9) * 0.03;
+  }
+  spot.intensity = weather === 4 ? 6 : 0;
+  spot.position.set(player.x, 40, player.z); spot.target.position.copy(tgtPoint);
+  if (score > banked) { save.pt += score - banked; banked = score; store(); }
+  for (const f of foes) {
+    if (!(f.burn > 0) || f.sink || f.remote) continue;
+    f.burn -= dt; f.hp = Math.max(1, f.hp - 9 * dt);
+    if (Math.random() < dt * 8) puff(f.x + rnd(-8, 8), f.g.position.y + f.H, f.z + rnd(-8, 8), 0, 5, 0, 1.2, 3, 10, 0xff6a18, 0.9, true);
+  }
+}
+function cineCam() {
+  if (!cine) return;
+  const q = cine.s;
+  cine.t += 1 / 60;
+  if (shells.includes(q)) cine.p.copy(q.m.position); else cine.end += 1 / 60;
+  if (cine.end > 1.2 || cine.t > 12 || player.sink) { cine = null; return; }
+  if (cine.t < 0.5) return;
+  const h = Math.hypot(q.vx, q.vz) || 1;
+  camera.position.set(cine.p.x - q.vx / h * 34 + q.vz / h * 10, Math.max(8, cine.p.y + 11), cine.p.z - q.vz / h * 34 - q.vx / h * 10);
+  camera.lookAt(cine.p);
+}
+function updAir(dt) {
+  airCool = Math.max(0, airCool - dt);
+  if (flightMode) {
+    fuel -= dt * (flightMode === 'fighter' ? 2.5 : 1.6);
+    if (fuel <= 0) { fuel = 0; toggleAircraft(); toast('燃料切れ！ 強制帰艦', 2); }
+  } else fuel = Math.min(100, fuel + dt * 5);
+  flakT -= dt;
+  if (flightMode && flakT <= 0) {
+    flakT = 0.45;
+    for (const f of foes) {
+      if (f.sink || f.kind === 'air' || f.kind === 'sub' || Math.hypot(f.x - flightX, f.z - flightZ) > 450 || Math.random() < 0.6) continue;
+      const hit = Math.random() < 0.3, k = hit ? 3 : 14;
+      puff(flightX + rnd(-k, k), flightY + rnd(-k, k), flightZ + rnd(-k, k), 0, 1, 0, 1.6, 3, 11, 0x1c1c1c, 0.85, false);
+      sfx('cannon', 500);
+      if (hit) { airHp -= 12; shake = Math.max(shake, 0.8); }
+    }
+    if (airHp <= 0) { boom(flightX, flightY, flightZ, 6); toggleAircraft(); airCool = 20; toast('被撃墜！ 再出撃まで20秒', 2.5); }
+  }
+  aaT -= dt;
+  if (aaT <= 0 && !player.sink) {
+    aaT = 0.5;
+    const f = foes.find(e => e.kind === 'air' && !e.sink && Math.hypot(e.x - player.x, e.z - player.z) < 330);
+    if (f) {
+      for (let i = 1; i < 6; i++) puff(lerp(player.x, f.x, i / 6), lerp(14, 45, i / 6), lerp(player.z, f.z, i / 6), 0, 0, 0, 0.18, 1, 2, 0xffd36b, 1, true);
+      if (Math.random() < 0.3) dmgShip(f, 10, f.x, 45, f.z);
+    }
+  }
+  const boss = foes.find(e => e.kind === 'boss' && !e.sink);
+  $('#extra').textContent = [flightMode ? `燃料 ${Math.ceil(fuel)}%　機体 ${Math.max(0, airHp)}` : '', boss ? `BOSS ${'■'.repeat(Math.ceil(20 * boss.hp / boss.max))}` : ''].filter(Boolean).join('　|　');
+}
+function enemyShell(s, x, y, z, a, v, dmg, torpedo) {
+  const m = new THREE.Mesh(torpedo ? new THREE.CylinderGeometry(0.5, 0.5, 6, 8).rotateX(Math.PI / 2) : shellGeo, shellMat);
+  m.position.set(x, y, z); m.rotation.y = a; scene.add(m);
+  shells.push({ m, vx: Math.sin(a) * v, vy: 0, vz: Math.cos(a) * v, dmg, torpedo, own: false, t: 0, tr: 0 });
+}
+function airAI(s, dt, dx, dz, d) {
+  s.cool = Math.max(0, (s.cool || 0) - dt);
+  const want = s.cool > 4 ? s.h : Math.atan2(dx, dz), e = Math.atan2(Math.sin(want - s.h), Math.cos(want - s.h));
+  s.h += clamp(e, -0.9 * dt, 0.9 * dt); s.v = 55;
+  if (!s.cool && d < 170 && Math.abs(e) < 0.2) { s.cool = 9; enemyShell(s, s.x, 45, s.z, s.h, 55, 55); }
+}
+function mkEnemy(k) {
+  if (k === 'air') {
+    const g = makeAircraft('fighter'); g.scale.multiplyScalar(2); scene.add(g);
+    return { g, tur: [], x: 0, z: 0, h: 0, v: 55, L: 30, W: 16, H: 6, hp: 40, max: 40, sink: 0, spd: 55, type: '敵機', pts: 60, dmg: 0, range: 0, rmax: 9, reload: 9, fnT: 9, sm: 0, kick: 0, enemy: true };
+  }
+  const f = mkShip(enemyDef(k));
+  if (k === 'sub') f.g.scale.set(0.8, 0.3, 1);
+  if (k === 'boss') f.g.scale.multiplyScalar(1.25);
+  return f;
+}
 function getForwardArcTarget(fromX, fromZ, tx, tz, heading, maxArc = Math.PI * 0.36) {
   const dx = tx - fromX, dz = tz - fromZ;
   const distance = Math.max(80, Math.hypot(dx, dz));
@@ -1958,6 +2133,14 @@ function inTorpedoHitbox(ship, p) {
 }
 
 function fire() {
+  if (crew() && isHost) return toast('砲撃は砲術長（相手）の担当', 1);
+  const n0 = shells.length;
+  fireRaw();
+  const own = shells.slice(n0).filter(q => !q.airBullet);
+  for (const q of own) q.ammo = AMMO[ammo][0];
+  if (own.length && cineOn && !cine && tgtShip && tt - cineAt > 12) { cineAt = tt; cine = { s: own[0], t: 0, end: 0, p: new THREE.Vector3() }; }
+}
+function fireRaw() {
   if (!started || over || paused || player?.sink || !player) return;
   if (flightMode && flightCraft) {
     if (airReload > 0) return;
@@ -1972,16 +2155,18 @@ function fire() {
     return;
   }
   if (pReload > 0) return;
+  if (!player.tur.length) { pReload = player.rmax; return airStrike(); }
+  const ready = player.tur.filter(t => t.ready);
+  if (!ready.length) return toast('砲塔旋回中／射界外', 0.8);
   pReload = player.rmax;
-  if (!player.tur.length) return airStrike();
-  const gunAim = getForwardArcTarget(player.x, player.z, tgtPoint.x, tgtPoint.z, player.h, Math.PI * 0.36);
-  if (gunAim.clamped) toast('主砲の射角制限：前方約130°', 0.9);
+  toast(ready.length === player.tur.length ? '全門斉射！' : `${ready.length}/${player.tur.length}基が射撃　横を向けると全門撃てる`, 1);
+  const gunAim = tgtPoint;
   sfx('cannon');
   player.kick = 1;
-  for (const tu of player.tur) tu.recoil = 1;
+  for (const tu of ready) tu.recoil = 1;
   shake = Math.max(shake, 1.4);
   glow(player.x, player.g.position.y + 12, player.z, 0.65);
-  for (const m of muzzles(player)) {
+  for (const m of muzzles({ tur: ready })) {
     launch(m, gunAim.x, gunAim.z, true, zoom ? 0 : Math.max(1.2, Math.hypot(gunAim.x - player.x, gunAim.z - player.z) * 0.0025), player.dmg * UP.dmg, UP.vel);
     puff(m.x, m.y, m.z, 0, 0, 0, 0.22, 4, 11, 0xffffff, 0.95, true);
     for (let k = 0; k < 4; k++) puff(m.x, m.y, m.z, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), 1.2, 3, 9, 0xffcc88, 0.8, true);
@@ -2019,6 +2204,7 @@ function updStrikes(dt) {
 }
 
 function fireSecondary() {
+  if (crew() && isHost) return;
   if (!started || over || paused || player?.sink || !player || secondaryReload > 0) return;
   secondaryReload = 2.2;
   sfx('cannon', 0.35);
@@ -2037,6 +2223,7 @@ function fireSecondary() {
 }
 
 function fireTorpedo() {
+  if (crew() && isHost) return;
   if (!started || over || paused || player?.sink || !player || !player.torpedoCapable || torpedoReload > 0) return;
   torpedoReload = 12;
   const torpedoAim = getForwardArcTarget(player.x, player.z, tgtPoint.x, tgtPoint.z, player.h, Math.PI * 0.25);
@@ -2083,6 +2270,7 @@ function enemyAI(s, dt) {
   if (coop() && !foeShip.sink && (player.sink || Math.hypot(foeShip.x - s.x, foeShip.z - s.z) < Math.hypot(player.x - s.x, player.z - s.z))) tg = foeShip;
   s.tg = tg;
   const dx = tg.x - s.x, dz = tg.z - s.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), R = s.range * 0.75;
+  if (s.kind === 'air') return airAI(s, dt, dx, dz, d);
   const want = d > R ? to : to + (Math.sin(s.h - to) >= 0 ? 1 : -1) * 1.35;
   let df = want - s.h;
   df = Math.atan2(Math.sin(df), Math.cos(df));
@@ -2090,7 +2278,7 @@ function enemyAI(s, dt) {
   s.v = lerp(s.v, s.spd * (d > R * 0.8 ? 1 : 0.7), dt * 0.3);
 
   s.fnT -= dt;
-  if (s.fnT <= 0 && s.v > 1) {
+  if (s.fnT <= 0 && s.v > 1 && s.kind !== 'sub') {
     s.fnT = 0.22;
     const fx = Math.sin(s.h), fz = Math.cos(s.h);
     puff(s.x - fx * s.L * 0.2, s.g.position.y + s.H * 2.1, s.z - fz * s.L * 0.2, fx * s.v * 0.25, 4.5, fz * s.v * 0.25, 2.6, 2.5, 8.5, 0x383e45, 0.36, false);
@@ -2105,6 +2293,16 @@ function enemyAI(s, dt) {
     }
   }
 
+  if (s.kind === 'sub') {
+    s.reload -= dt;
+    if (s.reload <= 0 && d < 600) { s.reload = 10; enemyShell(s, s.x, 0.2, s.z, Math.atan2(dx, dz), 42, s.dmg, true); toast('敵の魚雷接近！', 1.5); }
+    return;
+  }
+  if (s.kind === 'boss' && s.hp < s.max * 0.5) {
+    s.reload -= dt * 0.6;
+    s.call = (s.call ?? 3) - dt;
+    if (s.call <= 0 && foes.filter(e => e.kind === 'air').length < 4) { s.call = 14; toast('冥王が攻撃隊を発艦！', 2); for (let i = 0; i < 2; i++) spawn('air'); }
+  }
   s.reload -= dt;
   if (s.reload <= 0 && d < s.range * 1.05) {
     s.reload = s.rmax * rnd(0.9, 1.3);
@@ -2347,9 +2545,9 @@ function netBind(c, host) {
 function netData(d, host) {
   if (d.t === 'hello' && !foeShip && !started) {
     const def = SHIPS[d.ship] || SHIPS.nagato;
-    setPlayer(selShip);
     if (!host) netMode = d.mode;
-    const co = netMode === 'coop';
+    setPlayer(netMode === 'crew' && !host ? d.ship : selShip);
+    const co = netMode !== 'duel';
     foeShip = mkShip({ ...def, enemy: true, range: 0, pts: 0, type: def.name });
     foeShip.remote = true;
     const px = co ? (host ? -70 : 70) : 0;
@@ -2366,6 +2564,7 @@ function netData(d, host) {
     else toast(co ? '協力作戦開始！' : '対戦開始！', 2);
   } else if (d.t === 's' && foeShip) {
     foeShip.net = d; foeShip.hp = d.hp;
+    if (crew() && !host) { player.hp = d.hp; player.max = d.max; }
     if (coop()) {
       foeShip.sink = d.down ? 1 : 0; foeShip.g.visible = !d.down;
       if (d.down && player.sink && !over && !paused) netEnd('艦隊全滅…', `到達ウェーブ：${wave}　スコア：${score}`);
@@ -2373,7 +2572,7 @@ function netData(d, host) {
   } else if (d.t === 'shell') {
     const m = new THREE.Mesh(d.torpedo ? new THREE.CylinderGeometry(0.34, 0.34, 5.2, 10).rotateX(Math.PI / 2) : shellGeo, shellMat);
     m.position.set(d.x, d.y, d.z); scene.add(m);
-    shells.push({ m, vx: d.vx, vy: d.vy, vz: d.vz, dmg: d.dmg, torpedo: d.torpedo, ghost: !d.bad, own: false, sent: true, t: 0, tr: 0 });
+    shells.push({ m, vx: d.vx, vy: d.vy, vz: d.vz, dmg: d.dmg, torpedo: d.torpedo, ghost: !d.bad || (crew() && !host), own: false, sent: true, t: 0, tr: 0 });
     puff(d.x, d.y, d.z, 0, 2, 0, 0.8, 3, 9, 0xffcc88, 0.8, true);
     if (player) sfx('cannon', Math.hypot(d.x - player.x, d.z - player.z));
   } else if (d.t === 'fleet' && !host) {
@@ -2416,7 +2615,7 @@ function applyFleet(d) {
     seen.add(id);
     let f = foes.find(e => e.id === id);
     if (!f) {
-      f = mkShip(enemyDef(kind));
+      f = mkEnemy(kind);
       Object.assign(f, { id, remote: true, x, z, h });
       foes.push(f);
     }
@@ -2436,7 +2635,7 @@ function netTick(dt) {
   netT -= dt;
   if (netT <= 0) {
     netT = 0.06;
-    netSend({ t: 's', x: player.x, z: player.z, h: player.h, v: player.v, hp: player.hp, down: !!player.sink, ax: tgtPoint.x, az: tgtPoint.z });
+    netSend({ t: 's', x: player.x, z: player.z, h: player.h, v: player.v, hp: player.hp, down: !!player.sink, max: player.max, ax: tgtPoint.x, az: tgtPoint.z });
   }
   fleetT -= dt;
   if (coop() && isHost && fleetT <= 0) {
@@ -2446,10 +2645,12 @@ function netTick(dt) {
 }
 $('#netHost').onclick = () => { netMode = 'duel'; netStart(true); };
 $('#netCoop').onclick = () => { netMode = 'coop'; netStart(true); };
+$('#netCrew').onclick = () => { netMode = 'crew'; netStart(true); };
 $('#netJoin').onclick = () => netStart(false);
 $('#play').addEventListener('click', () => { if (peer) peer.destroy(); peer = conn = null; });
 
 function gameOver() {
+  if (crew()) { netSend({ t: 'lose' }); return netEnd('撃沈された…', `到達ウェーブ：${wave}　スコア：${score}`); }
   if (coop()) {
     if (flightMode) toggleAircraft();
     player.hp = 0; player.sink = 1; player.g.visible = false;
@@ -2579,9 +2780,14 @@ function animate() {
       player.z += Math.cos(player.h) * player.v * dt;
       player.vx = (player.x - ox) / dt;
       player.vz = (player.z - oz) / dt;
+      if (crew() && !isHost) { player.x = foeShip.x; player.z = foeShip.z; player.h = foeShip.h; player.v = foeShip.v; player.vx = foeShip.vx; player.vz = foeShip.vz; }
 
       pReload = Math.max(0, pReload - dt);
       airReload = Math.max(0, airReload - dt);
+      aimTurrets(dt);
+      updAir(dt);
+      updWorld(dt);
+      if (crew()) foeShip.g.visible = false;
       secondaryReload = Math.max(0, secondaryReload - dt);
       torpedoReload = Math.max(0, torpedoReload - dt);
       $('#secondary').classList.toggle('cooldown', secondaryReload > 0);
@@ -2632,7 +2838,10 @@ function animate() {
     updShells(dt);
     updateSea();
     place(player, dt);
-    for (const f of foes) place(f, dt);
+    for (const f of foes) {
+      place(f, dt);
+      if (f.kind === 'air') { f.g.position.y = 45 * (1 - Math.min(1, f.sink || 0)); f.g.rotation.set(0, f.h, 0); }
+    }
     if (coop()) place(foeShip, dt);
 
     let fwd;
@@ -2646,8 +2855,8 @@ function animate() {
       const cp = Math.cos(aim.pitch);
       fwd = ray.set(Math.sin(aim.yaw) * cp, Math.sin(aim.pitch), Math.cos(aim.yaw) * cp);
       const pivY = player.g.position.y + 16.5;
-      const camDist = zoom ? 11 : 52;
-      camera.position.set(player.x-fwd.x*camDist,pivY+(zoom?0.5:6.5)-fwd.y*camDist,player.z-fwd.z*camDist);
+      const camDist = zoom ? 11 : 52 + Math.max(0, player.L - 70) * 0.6;
+      camera.position.set(player.x-fwd.x*camDist,pivY+(zoom?0.5:6.5)+Math.max(0,player.L-70)*(zoom?0.08:0.24)-fwd.y*camDist,player.z-fwd.z*camDist);
       camera.lookAt(camera.position.x+fwd.x*120,camera.position.y+fwd.y*120,camera.position.z+fwd.z*120);
       camera.fov=lerp(camera.fov,zoom?22:58,0.2);
     }
@@ -2767,6 +2976,7 @@ function animate() {
       if (toastT <= 0) $('#toast').style.opacity = 0;
     }
 
+    cineCam();
     if (useComposer && composer) {
       try {
         composer.render();
@@ -2796,6 +3006,8 @@ addEventListener('resize', () => {
     try { bloomPass.setSize(innerWidth, innerHeight); } catch (e) {}
   }
 });
+setupExtras();
+if (cost(selShip)) selShip = 'nagato';
 </script>
 </body>
 </html>
