@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#09161f">
-<title>IRON TIDE：戦艦ゲーム</title>
+<title>WORLD'S SEA WAR：戦艦ゲーム</title>
 <style>
 *{box-sizing:border-box}
 html,body{
@@ -363,7 +363,7 @@ canvas{display:block;width:100%;height:100%}
 <div class="ov" id="start" style="display:grid">
   <div class="card">
     <div style="font-size:10px;letter-spacing:.28em;color:#8cc4de;margin-bottom:10px;font-weight:700">PHOTOREALISTIC NAVAL WARFARE</div>
-    <h1>IRON TIDE</h1>
+    <h1>WORLD'S SEA WAR</h1>
     <p>陽光を反射する大海原へ巨艦を駆り出せ。波浪に揺れる艦体を操り、十字線の目標へ主砲斉射を叩き込め。砲弾は弾道を描いて飛翔するため、航行中の敵艦は「◇」の予測偏差点を狙おう。</p>
     <div style="font-size:11px;color:#93c5dc;margin-top:12px;font-weight:700">出撃艦艇を選択</div>
     <div id="shiplist"></div>
@@ -1642,6 +1642,7 @@ const SHIPS = {
   richelieu: { cls: 'richelieu', name: 'リシュリュー', gun: '38cm×8', kt: 30, L: 164, W: 22.2, H: 9.2, col: 0x4f5861, tp: [[0.31, 4, 1.16], [0.15, 4, 1.16, 0, 0.62]], tr: 3.35, hp: 1500, rmax: 4.6, spd: 17.5, dmg: 66, range: 620 },
   dread: { cls: 'dread', name: 'ドレッドノート', gun: '30.5cm×10', kt: 21, L: 110, W: 18, H: 7.4, col: 0x687078, tp: [[0.3, 2, 0.9], [0.05, 2, 0.9, -5.8], [0.05, 2, 0.9, 5.8], [-0.26, 2, 0.9], [-0.4, 2, 0.9]], tr: 3.05, hp: 800, rmax: 4, spd: 12, dmg: 48, range: 520 },
   superyamato: { cls: 'superyamato', name: '超大和型戦艦', gun: '51cm×6', kt: 27, L: 205, W: 31, H: 11.2, col: 0x3b434b, tp: [[0.3, 2, 1.5], [0.13, 2, 1.5, 0, 0.62], [-0.34, 2, 1.5]], tr: 3.45, hp: 2600, rmax: 6, spd: 15, dmg: 100, range: 700, pagoda: true },
+  musashi: { cls: 'superyamato', name: '武蔵', gun: '46cm×9', kt: 27, L: 188, W: 29, H: 10.8, col: 0x46505a, tp: [[0.3, 3, 1.4], [0.14, 3, 1.4, 0, 0.62], [-0.33, 3, 1.4]], tr: 3.4, hp: 2500, rmax: 5.8, spd: 15, dmg: 92, range: 700, pagoda: true },
   montana: { cls: 'montana', name: 'モンタナ級', gun: '40.6cm×12', kt: 28, L: 190, W: 28, H: 10.4, col: 0x464f57, tp: [[0.32, 3, 1.3], [0.17, 3, 1.3, 0, 0.62], [-0.3, 3, 1.3, 0, 0.62], [-0.43, 3, 1.3]], tr: 3.25, hp: 2200, rmax: 5.2, spd: 16, dmg: 82, range: 680 }
 };
 
@@ -1979,7 +1980,7 @@ function aimTurrets(dt) {
 let fuel = 100, airHp = 100, airCool = 0, flakT = 0, aaT = 0;
 const AMMO = [['ap', '徹甲弾'], ['he', '榴弾'], ['aa', '対空弾']];
 let ammo = 0, hitAmmo = null, cine = null, cineOn = true, cineAt = -99, banked = 0, weather = -1;
-const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, montana: 5000 };
+const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, musashi: 6500, montana: 5000 };
 let save = { pt: 0, own: [], gun: 0, armor: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}')); } catch (e) {}
 const store = () => { try { localStorage.setItem('irontide', JSON.stringify(save)); } catch (e) {} };
