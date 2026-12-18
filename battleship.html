@@ -284,7 +284,8 @@ canvas{display:block;width:100%;height:100%}
 <button type="button" id="fleet" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#8fd0ff;font-weight:700">艦隊：随伴</button>
 <button type="button" id="dc" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#9ff0a8;font-weight:700">応急修理</button>
 <button type="button" id="cine" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#cfe8f5">着弾カメラ ON</button></div>
-<div id="dmg" style="position:fixed;left:0;right:0;top:calc(108px + env(safe-area-inset-top,0px));text-align:center;color:#ff9b7a;font:700 12px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
+<div id="bolt" style="position:fixed;inset:0;background:#e8f0ff;opacity:0;pointer-events:none;z-index:4"></div>
+<div id="dmgst" style="position:fixed;left:0;right:0;top:calc(108px + env(safe-area-inset-top,0px));text-align:center;color:#ff9b7a;font:700 12px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="extra" style="position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));text-align:center;color:#ffd36b;font:700 14px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="game"></div>
 <div id="hud">
@@ -2209,6 +2210,9 @@ scene.add(spot, spot.target);
 const rainGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 1400 }, () => new THREE.Vector3((Math.random() - 0.5) * 160, Math.random() * 80 - 20, (Math.random() - 0.5) * 160)));
 const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xb8d0e0, size: 0.35, transparent: true, opacity: 0.7 }));
 rain.visible = false; rain.frustumCulled = false; scene.add(rain);
+const sFlare = new THREE.PointLight(0xfff0c0, 0, 1100, 1.2);
+scene.add(sFlare);
+let sfT = 8, sfLife = 0, stormT = 6;
 const WEATHER = [['夕焼け', 0.00085, 4, 1.06, 0xbfaea5], ['晴天', 0.0006, 4.6, 1.12, 0x9bbbd0], ['嵐', 0.0022, 1.2, 0.75, 0x4a545c], ['濃霧', 0.0036, 1.8, 0.95, 0xa9b2b6], ['夜戦', 0.0012, 0.5, 0.42, 0x1a2638]];
 function updWorld(dt) {
   const w = Math.max(0, wave - 1) % WEATHER.length;
@@ -2228,6 +2232,48 @@ function updWorld(dt) {
   spot.position.set(player.x, 40, player.z); spot.target.position.copy(tgtPoint);
   dcCd = Math.max(0, dcCd - dt);
   islandPhysics2(dt);
+  if (save.q > 0) for (const o of [player, ...foes, ...allies]) {
+    if (!o || o.sink || o.kind === 'air' || !(o.v > 3)) continue;
+    o.wkT = (o.wkT || 0) - dt;
+    if (o.wkT > 0) continue;
+    o.wkT = 0.26;
+    const sx = o.x - Math.sin(o.h) * o.L * 0.45, sz = o.z - Math.cos(o.h) * o.L * 0.45;
+    puff(sx, 0.4, sz, 0, 0.02, 0, o.W * 0.5, o.W * 1.5, 5, 0xeaf6ff, 0.45, false);
+  }
+  for (const f of [...foes, ...allies]) {
+    if (!(f.sink > 0) || f.sink >= 1 || f.kind === 'air') continue;
+    f.sk2 = (f.sk2 || 0) - dt;
+    if (f.sk2 > 0) continue;
+    f.sk2 = 0.18;
+    const fx = f.x + rnd(-f.L * 0.3, f.L * 0.3), fz = f.z + rnd(-f.L * 0.3, f.L * 0.3);
+    puff(fx, 1.5, fz, 0, 4, 0, 2.5, 6, 6, 0xff7a20, 0.85, true);
+    puff(fx, 4, fz, 0, 7, 0, 3, 9, 14, 0x141414, 0.8, false);
+  }
+  if (weather === 2) {
+    stormT -= dt;
+    if (stormT <= 0) {
+      stormT = rnd(6, 14);
+      const fl = $('#bolt');
+      fl.style.transition = 'none'; fl.style.opacity = 0.7;
+      requestAnimationFrame(() => requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = 0; }));
+      setTimeout(() => sfx('cannon', 1800), 1100);
+    }
+  }
+  if (weather === 4) {
+    sfT -= dt;
+    if (sfT <= 0 && sfLife <= 0) {
+      sfT = 22; sfLife = 11;
+      const a = aim.yaw + rnd(-0.5, 0.5);
+      sFlare.position.set(player.x + Math.sin(a) * 520, 170, player.z + Math.cos(a) * 520);
+      toast('照明弾！ 敵影が浮かび上がる', 1.6);
+    }
+  }
+  if (sfLife > 0) {
+    sfLife -= dt;
+    sFlare.position.y = Math.max(40, sFlare.position.y - 9 * dt);
+    sFlare.intensity = 14 * Math.min(1, sfLife / 3);
+    if (Math.random() < dt * 10) puff(sFlare.position.x, sFlare.position.y, sFlare.position.z, 0, -1, 0, 5, 7, 1.2, 0xfff2c8, 0.9, true);
+  } else sFlare.intensity = 0;
   if (player.burn > 0 && !player.sink) {
     player.burn -= dt; player.hp = Math.max(1, player.hp - 7 * dt);
     if (Math.random() < dt * 8) puff(player.x + rnd(-6, 6), player.g.position.y + player.H, player.z + rnd(-6, 6), 0, 5, 0, 1.2, 3, 10, 0xff6a18, 0.9, true);
@@ -2241,7 +2287,7 @@ function updWorld(dt) {
     if (!q.own && !q.ghost && warnT <= 0 && Math.hypot(p.x - player.x, p.z - player.z) < 320) { warnT = 3; toast('⚠ 魚雷接近！ 回避せよ', 1.6); }
   }
   const dm = player.dm || { eng: 0, rud: 0 }, dead = player.tur.filter(q => q.dead).length;
-  $('#dmg').textContent = [dm.eng > 0.05 ? '機関損傷' : '', dm.rud > 0.05 ? '舵損傷' : '', dead ? `砲塔損失${dead}` : '', player.burn > 0 ? '火災' : '', dcCd > 0 ? `修理待機${Math.ceil(dcCd)}s` : '修理可'].filter(Boolean).join('　');
+  $('#dmgst').textContent = [dm.eng > 0.05 ? '機関損傷' : '', dm.rud > 0.05 ? '舵損傷' : '', dead ? `砲塔損失${dead}` : '', player.burn > 0 ? '火災' : '', dcCd > 0 ? `修理待機${Math.ceil(dcCd)}s` : '修理可'].filter(Boolean).join('　');
   if (score > banked) { save.pt += score - banked; banked = score; store(); }
   for (const f of foes) {
     if (!(f.burn > 0) || f.sink || f.remote) continue;
@@ -3072,6 +3118,7 @@ function animate() {
     place(player, dt);
     for (const f of foes) {
       place(f, dt);
+      if (f.sink > 0 && f.kind !== 'air') f.g.rotation.z = (f.id % 2 ? 1 : -1) * Math.min(1, f.sink * 1.5) * 0.7;
       if (f.kind === 'air') { f.g.position.y = (f.id % 3 === 0 ? 12 : 45) * (1 - Math.min(1, f.sink || 0)); f.g.rotation.set(0, f.h, 0); }
     }
     if (coop()) place(foeShip, dt);
