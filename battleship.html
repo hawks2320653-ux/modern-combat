@@ -285,8 +285,9 @@ canvas{display:block;width:100%;height:100%}
 <button type="button" id="ammo" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffd36b;font-weight:700">弾：徹甲弾</button>
 <button type="button" id="fleet" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#8fd0ff;font-weight:700">艦隊：随伴</button>
 <button type="button" id="dc" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#9ff0a8;font-weight:700">応急修理</button>
-<button type="button" id="cine" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#cfe8f5">着弾カメラ ON</button></div>
+<button type="button" id="cine" style="display:none;pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#cfe8f5">着弾カメラ ON</button></div>
 <div id="bolt" style="position:fixed;inset:0;background:#e8f0ff;opacity:0;pointer-events:none;z-index:4"></div>
+<div id="banner" style="position:fixed;left:0;right:0;top:30%;text-align:center;font:900 34px system-ui;color:#ffd36b;text-shadow:0 2px 12px #000;opacity:0;pointer-events:none;z-index:6;letter-spacing:.15em"></div>
 <div id="mis" style="position:fixed;left:0;right:0;top:calc(126px + env(safe-area-inset-top,0px));text-align:center;color:#9fe8ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="dmgst" style="position:fixed;left:0;right:0;top:calc(108px + env(safe-area-inset-top,0px));text-align:center;color:#ff9b7a;font:700 12px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="extra" style="position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));text-align:center;color:#ffd36b;font:700 14px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
@@ -387,12 +388,13 @@ canvas{display:block;width:100%;height:100%}
     <div style="font-size:11px;color:#93c5dc;margin-top:12px;font-weight:700">出撃艦艇を選択</div>
     <div id="shiplist"></div>
     <button type="button" class="btn" id="play">出撃　→</button>
-    <div id="shop" style="margin-top:10px"><p id="pt" style="color:#ffe066;font-weight:700;margin:4px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
+    <div id="shop" style="margin-top:10px"><p id="pt" style="color:#ffe066;font-weight:700;margin:4px 0"></p><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
     <div id="loadout" style="margin-top:10px;font-size:12px;color:#93c5dc"><div id="loName"></div>
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
     <div id="opts" style="margin-top:10px;font-size:12px;color:#93c5dc">ミッション
-      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-ms="0" style="margin:0">サバイバル</button><button type="button" class="btn" data-ms="1" style="margin:0">船団護衛</button><button type="button" class="btn" data-ms="2" style="margin:0">旗艦撃沈</button></div>難易度
+      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-ms="0" style="margin:0">サバイバル</button><button type="button" class="btn" data-ms="1" style="margin:0">船団護衛</button><button type="button" class="btn" data-ms="2" style="margin:0">旗艦撃沈</button><button type="button" class="btn" data-ms="3" style="margin:0">戦役</button></div>
+      <div id="stageRow" style="display:none;align-items:center;gap:6px;margin:4px 0"><button type="button" class="btn" data-st="-1" style="margin:0;width:44px">◀</button><span id="stageTxt" style="flex:1;text-align:center"></span><button type="button" class="btn" data-st="1" style="margin:0;width:44px">▶</button></div>難易度
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-d="0" style="margin:0">かんたん</button><button type="button" class="btn" data-d="1" style="margin:0">ふつう</button><button type="button" class="btn" data-d="2" style="margin:0">むずかしい</button></div>海域
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-m="0" style="margin:0">外洋</button><button type="button" class="btn" data-m="1" style="margin:0">島嶼海域</button><button type="button" class="btn" data-m="2" style="margin:0">港湾</button><button type="button" class="btn" data-m="3" style="margin:0">岩礁地帯</button></div>画質
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-q="0" style="margin:0">軽量</button><button type="button" class="btn" data-q="1" style="margin:0">標準</button><button type="button" class="btn" data-q="2" style="margin:0">高画質</button></div></div>
@@ -1840,6 +1842,8 @@ function spawn(k) {
 }
 
 function nextWave() {
+  if (wave > 1 && stats.waveDmg === 0) ach('perfect');
+  stats.waveDmg = 0;
   if (!foeShip || (coop() && isHost)) topUpAllies();
   if (wave > 0) { ammoLeft = ammoLeft.map((v, i) => Math.min(AMMOCAP[i], v + Math.ceil(AMMOCAP[i] * 0.4))); ammoUI(); }
   wave++;
@@ -1849,7 +1853,8 @@ function nextWave() {
   let bn = '';
   if (wave >= 2) for (let i = 0; i < 1 + (wave > 5); i++) spawn('sub');
   if (wave >= 2) for (let i = 0; i < Math.min(5, wave); i++) spawn('air');
-  if (wave % 5 === 0) bn = spawn('boss').type;
+  if (mission.air) for (let i = 0; i < 3; i++) spawn('air');
+  if (wave % 5 === 0 && mission.type !== 3) bn = spawn('boss').type;
   for (let i = 0; i < nb; i++) {
     const bb = spawn('bb');
     if (bb) bn = bb.type;
@@ -1911,7 +1916,7 @@ function dmgShip(s, n, x, y, z) {
     if (s.hp <= 0) { s.sink = 0.001; toast(`${s.type}が沈没…`, 2); }
     return;
   }
-  if (s === player) n *= (1 - 0.06 * save.armor) * DIFFS[save.diff][1];
+  if (s === player) { n *= (1 - 0.06 * save.armor) * DIFFS[save.diff][1]; stats.dmgIn += n; stats.waveDmg += n; }
   else if (hitAmmo) {
     const small = s.type === '潜水艦' || s.L < 100;
     n *= hitAmmo === 'ap' ? (small ? 0.8 : 1.35) : hitAmmo === 'he' ? (small ? 1.4 : 0.9) : 0.4;
@@ -1949,6 +1954,7 @@ function dmgShip(s, n, x, y, z) {
     s.sink = 0.001;
     combo = tt - lastKill < 20 ? combo + 1 : 1; lastKill = tt;
     score += s.pts * combo;
+    highlight(s);
     toast(`${s.type}撃沈！ +${s.pts * combo}${combo > 1 ? '（' + combo + '連続）' : ''}`, 1.8);
     boom(s.x, s.g.position.y + 8, s.z, s.L * 0.12);
   }
@@ -2132,6 +2138,55 @@ function islandPhysics() {
 }
 const allies = [], FLEET = ['随伴', '攻撃', '防衛'];
 let mission = { type: 0, arrived: 0, sunk: 0, done: false };
+let stats = { kills: 0, dmgIn: 0, waveDmg: 0 }, slowT = 0, weatherOff = 0;
+const ACH = { first: '初撃沈', k10: '10隻撃沈', k50: '50隻撃沈', combo5: '5連続撃沈', perfect: '完全防御', boss: '旗艦撃沈', m1: '作戦成功', camp: '全戦役クリア' };
+const CAMP = [
+  { n: '第1幕 ソロモンの夜戦', kind: 3, goal: 3, map: 1, w: 4, brief: '夜の島嶼海域で、敵艦隊を3ウェーブ撃退せよ' },
+  { n: '第2幕 ミッドウェーの空', kind: 3, goal: 4, map: 0, w: 1, air: true, brief: '敵航空隊が多数。対空弾と航空機で4ウェーブ耐えよ' },
+  { n: '第3幕 船団護衛作戦', kind: 1, map: 2, w: 0, brief: '輸送船団を護衛して、光の柱まで送り届けよ' },
+  { n: '第4幕 レイテ沖の決戦', kind: 2, map: 3, w: 2, brief: '嵐の岩礁地帯。敵旗艦「冥王」を撃沈せよ' }
+];
+function ach(id) {
+  save.ach ||= {};
+  if (save.ach[id]) return;
+  save.ach[id] = 1; store(); toast('🏅 実績「' + ACH[id] + '」', 3);
+}
+function achUI() {
+  save.ach ||= {};
+  const got = Object.keys(ACH).filter(k => save.ach[k]);
+  $('#achTxt').textContent = `実績 ${got.length}/${Object.keys(ACH).length}：` + (got.map(k => ACH[k]).join(' / ') || 'なし');
+}
+function stageUI() {
+  const on = save.ms === 3, st = CAMP[Math.min(save.cur ?? 0, CAMP.length - 1)];
+  $('#stageRow').style.display = on ? 'flex' : 'none';
+  $('#stageTxt').textContent = `${st.n}（解放 ${(save.stage ?? 0) + 1}/${CAMP.length}）`;
+}
+function showBanner(t) {
+  const b = $('#banner');
+  b.textContent = t; b.style.transition = 'none'; b.style.opacity = 1; b.style.transform = 'scale(1.3)';
+  requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = 'opacity 1.8s, transform 1.8s'; b.style.opacity = 0; b.style.transform = 'scale(1)'; }));
+}
+function highlight(s) {
+  stats.kills++; save.kills = (save.kills || 0) + 1;
+  ach('first'); if (save.kills >= 10) ach('k10'); if (save.kills >= 50) ach('k50'); if (combo >= 5) ach('combo5');
+  const big = s.kind === 'boss' || s.pts >= 300;
+  if (s.kind === 'boss') ach('boss');
+  if (big) { showBanner(s.kind === 'boss' ? '★ 旗艦撃沈 ★' : `${s.type} 撃沈`); if (!foeShip) slowT = s.kind === 'boss' ? 1.4 : 0.8; }
+}
+function report() {
+  const t = Math.round(tt), mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
+  const rate = 100 - stats.dmgIn / Math.max(1, player.max) * 40 - Math.max(0, tt - 240) / 6 - mission.sunk * 15 + stats.kills * 0.5;
+  return `評価 ${rate >= 85 ? 'S' : rate >= 65 ? 'A' : rate >= 45 ? 'B' : 'C'}　撃沈 ${stats.kills}　被ダメージ ${Math.round(stats.dmgIn)}　時間 ${mm}:${ss}`;
+}
+function missionWin(title, msg, bonus) {
+  mission.done = true; score += bonus; save.pt += bonus; ach('m1');
+  if (mission.st) {
+    const i = CAMP.indexOf(mission.st);
+    save.stage = Math.max(save.stage ?? 0, Math.min(i + 1, CAMP.length - 1)); save.cur = Math.min(i + 1, CAMP.length - 1);
+    if (i === CAMP.length - 1) ach('camp'); else msg += '　次の幕が解放';
+  }
+  store(); netEnd(title, msg);
+}
 let rocketCd = 0;
 let fleetCmd = 0, fleetAnchor = { x: 0, z: 0 };
 function topUpAllies() {
@@ -2145,8 +2200,10 @@ function topUpAllies() {
   }
 }
 function startMission() {
-  mission = { type: save.ms ?? 0, arrived: 0, sunk: 0, done: false };
+  const st = save.ms === 3 ? CAMP[Math.min(save.cur ?? 0, CAMP.length - 1)] : null;
+  mission = { type: st ? st.kind : (save.ms ?? 0), arrived: 0, sunk: 0, done: false, st, goalWaves: st?.goal || 0, air: !!st?.air };
   if (foeShip || !mission.type) return;
+  if (st) { buildMap(st.map); weatherOff = st.w; weather = -1; toast(st.n + '：' + st.brief, 4); }
   if (mission.type === 1) {
     mission.goal = new THREE.Vector3(Math.sin(player.h) * 1900, 0, Math.cos(player.h) * 1900);
     const bc = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -2159,7 +2216,7 @@ function startMission() {
       allies.push(a);
     }
     toast('任務：輸送船団を護衛し、光の柱まで送り届けよ（3隻以上）', 3.5);
-  } else {
+  } else if (mission.type === 2) {
     mission.boss = spawn('boss');
     for (let i = 0; i < 3; i++) spawn('dd');
     toast('任務：敵旗艦「冥王」を撃沈せよ', 3);
@@ -2172,32 +2229,16 @@ function updMission(dt) {
     const live = allies.filter(a => a.transport && !a.sink);
     const near = live.length ? Math.min(...live.map(a => Math.hypot(mission.goal.x - a.x, mission.goal.z - a.z))) : 0;
     el.textContent = `護衛任務：到達 ${mission.arrived}/3　沈没 ${mission.sunk}/2　目的地まで ${Math.round(near)}m`;
-    if (!mission.done && mission.arrived >= 3) { mission.done = true; score += 2000; save.pt += 2000; store(); netEnd('作戦成功！', `輸送船${mission.arrived}隻が到達　スコア：${score}`); }
+    if (!mission.done && mission.arrived >= 3) missionWin('作戦成功！', `輸送船${mission.arrived}隻が到達　スコア：${score}`, 2000);
     else if (!mission.done && mission.sunk >= 2) { mission.done = true; netEnd('作戦失敗…', `輸送船を守れなかった　スコア：${score}`); }
-  } else {
+  } else if (mission.type === 2) {
     const b = mission.boss;
     el.textContent = b && foes.includes(b) && !b.sink ? `旗艦「冥王」耐久 ${'■'.repeat(Math.max(1, Math.ceil(10 * b.hp / b.max)))}` : '';
-    if (!mission.done && b && (!foes.includes(b) || b.sink)) { mission.done = true; score += 3000; save.pt += 3000; store(); netEnd('旗艦撃沈！ 作戦成功', `スコア：${score}`); }
+    if (!mission.done && b && (!foes.includes(b) || b.sink)) missionWin('旗艦撃沈！ 作戦成功', `スコア：${score}`, 3000);
+  } else {
+    el.textContent = `防衛任務：ウェーブ ${Math.min(wave, mission.goalWaves)}/${mission.goalWaves}`;
+    if (!mission.done && wave >= mission.goalWaves && foes.length === 0) missionWin('防衛成功！', `${mission.goalWaves}ウェーブを守り抜いた　スコア：${score}`, 1500 + 500 * mission.goalWaves);
   }
-}
-const LOAD_MIX = [[60, 30, 10], [40, 50, 30], [20, 40, 60]];
-const balFx = b => b < 0 ? [0.85, 0.8] : b > 0 ? [1.2, 1.2] : [1, 1];
-function loOf() { return ((save.lo ||= {})[selShip] ||= { b: 0, m: 1 }); }
-function loMark() {
-  const lo = loOf(), f = balFx(lo.b), mx = LOAD_MIX[lo.m];
-  $('#loName').textContent = `武装調整：${SHIPS[selShip].name}　威力×${f[0]}　装填×${f[1]}　弾薬 徹甲${mx[0]}/榴弾${mx[1]}/対空${mx[2]}`;
-  for (const b of document.querySelectorAll('[data-lb]')) b.style.outline = +b.dataset.lb === lo.b ? '2px solid #ffd36b' : '';
-  for (const b of document.querySelectorAll('[data-lm]')) b.style.outline = +b.dataset.lm === lo.m ? '2px solid #ffd36b' : '';
-}
-function applyLoadout() {
-  const lo = save.lo?.[selShip] ?? { b: 0, m: 1 }, f = balFx(lo.b);
-  player.dmg *= f[0]; player.rmax *= f[1];
-  LOAD_MIX[lo.m].forEach((v, i) => { AMMOCAP[i] = v; });
-  ammoLeft = [...AMMOCAP]; ammoUI();
-}
-function mkAllyShip(k, hpMul) {
-  const d = DEF[k];
-  return mkShip({ ...d, col: 0x5d7894, type: k === 'cr' ? '味方巡洋艦' : '味方駆逐艦', pts: 0, hp: Math.round(d.hp * hpMul), dmg: Math.round(d.dmg * 1.15) });
 }
 function cycleFleet() {
   if (coop() && !isHost) return toast('艦隊命令は部屋を作った人が出します', 1.4);
@@ -2278,7 +2319,7 @@ function repair() {
 function setupOpts() {
   const mark = () => {
     for (const b of document.querySelectorAll('[data-d]')) b.style.outline = +b.dataset.d === save.diff ? '2px solid #ffd36b' : '';
-    save.map ??= 1; save.ms ??= 0;
+    save.map ??= 1; save.ms ??= 0; stageUI();
     for (const b of document.querySelectorAll('[data-ms]')) b.style.outline = +b.dataset.ms === save.ms ? '2px solid #ffd36b' : '';
     for (const b of document.querySelectorAll('[data-m]')) b.style.outline = +b.dataset.m === save.map ? '2px solid #ffd36b' : '';
     buildMap(save.map);
@@ -2288,6 +2329,7 @@ function setupOpts() {
   };
   for (const b of document.querySelectorAll('[data-d],[data-q],[data-m],[data-ms]')) b.onclick = () => { if (b.dataset.ms) save.ms = +b.dataset.ms; else if (b.dataset.d) save.diff = +b.dataset.d; else if (b.dataset.m) save.map = +b.dataset.m; else save.q = +b.dataset.q; store(); mark(); };
   $('#dc').onclick = repair;
+  for (const b of document.querySelectorAll('[data-st]')) b.onclick = () => { save.cur = clamp((save.cur ?? 0) + +b.dataset.st, 0, save.stage ?? 0); store(); stageUI(); };
   for (const b of document.querySelectorAll('[data-lb],[data-lm]')) b.onclick = () => { const lo = loOf(); if (b.dataset.lb !== undefined) lo.b = +b.dataset.lb; else lo.m = +b.dataset.lm; store(); loMark(); };
   $('#fleet').onclick = cycleFleet;
   addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat) cycleFleet(); });
@@ -2298,13 +2340,14 @@ const AMMO = [['ap', '徹甲弾'], ['he', '榴弾'], ['aa', '対空弾']];
 const AMMOCAP = [40, 50, 30];
 let ammoLeft = [...AMMOCAP];
 let userPause = false, mg = null, lockWas = false;
-let warnT = 0, ammo = 0, hitAmmo = null, cine = null, cineOn = true, cineAt = -99, banked = 0, weather = -1;
+let warnT = 0, ammo = 0, hitAmmo = null, cine = null, cineOn = false, cineAt = -99, banked = 0, weather = -1;
 const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, musashi: 6500, montana: 5000 };
 let save = { pt: 0, own: [], gun: 0, armor: 0, diff: 1, q: 1, map: 1 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}')); } catch (e) {}
 const store = () => { try { localStorage.setItem('irontide', JSON.stringify(save)); } catch (e) {} };
 const cost = k => save.own.includes(k) ? 0 : COST[k] ?? 1500;
 function shopUI() {
+  achUI();
   $('#pt').textContent = `戦果ポイント ${save.pt}`;
   for (const [id, key, label] of [['upGun', 'gun', '主砲強化'], ['upArmor', 'armor', '装甲強化']])
     $('#' + id).textContent = save[key] >= 5 ? `${label} 最大` : `${label} Lv${save[key]}→${save[key] + 1}（${1000 * (save[key] + 1)}）`;
@@ -2396,7 +2439,7 @@ scene.add(sFlare);
 let sfT = 8, sfLife = 0, stormT = 6;
 const WEATHER = [['夕焼け', 0.00085, 4, 1.06, 0xbfaea5], ['晴天', 0.0006, 4.6, 1.12, 0x9bbbd0], ['嵐', 0.0022, 1.2, 0.75, 0x4a545c], ['濃霧', 0.0036, 1.8, 0.95, 0xa9b2b6], ['夜戦', 0.0012, 0.5, 0.42, 0x1a2638]];
 function updWorld(dt) {
-  const w = Math.max(0, wave - 1) % WEATHER.length;
+  const w = (Math.max(0, wave - 1) + weatherOff) % WEATHER.length;
   if (w !== weather) {
     weather = w;
     const [name, fog, light, exp, col] = WEATHER[w];
@@ -3062,6 +3105,8 @@ function netData(d, host) {
   }
 }
 function netEnd(title, msg) {
+  msg += '\n' + report();
+  $('#overmsg').style.whiteSpace = 'pre-line';
   over = true;
   try { document.exitPointerLock?.(); } catch (e) {}
   $('#over h2').textContent = title;
@@ -3223,7 +3268,8 @@ function turretsAim() {
 function animate() {
   requestAnimationFrame(animate);
   try {
-    const dt = Math.min(clock.getDelta(), 0.05);
+    let dt = Math.min(clock.getDelta(), 0.05);
+    if (slowT > 0 && !foeShip) { slowT -= dt; dt *= 0.35; }
     if (!player) return;
     const run = started && !over && !paused && !userPause;
     if (started && !paused && !userPause) tt += dt;
@@ -3306,7 +3352,7 @@ function animate() {
         }
       }
       if (coop()) netMove(foeShip, dt);
-      if (wave > 0 && foes.length === 0 && !over && !paused && !waiting && (!coop() || isHost)) { netSend({ t: 'clear' }); showUpgrades(); }
+      if (wave > 0 && foes.length === 0 && !over && !paused && !waiting && !(mission.type === 3 && wave >= mission.goalWaves) && (!coop() || isHost)) { netSend({ t: 'clear' }); showUpgrades(); }
     }
 
     player.kick = Math.max(0, (player.kick || 0) - dt * 2.5);
