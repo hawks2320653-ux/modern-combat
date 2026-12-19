@@ -268,6 +268,13 @@ canvas{display:block;width:100%;height:100%}
 #netCode{flex:1;min-width:0;margin-top:12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:#06141c;color:#fff;font-size:18px;text-align:center;-webkit-user-select:text;user-select:text}
 #netJoin{width:auto;white-space:nowrap}
 .card{touch-action:pan-y}
+details.sec{margin:8px 0;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.04)}
+details.sec>summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:14px;color:#cfe8f5;list-style:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:'＋';float:right;opacity:.7}
+details.sec[open]>summary::after{content:'－'}
+.sbody{padding:0 14px 12px}
+.playbar{position:sticky;bottom:0;padding:12px 0 6px;margin-top:6px;background:linear-gradient(rgba(8,20,30,0),rgba(8,20,30,.97) 38%);z-index:2}
 </style>
 <script type="importmap">
 {
@@ -281,19 +288,24 @@ canvas{display:block;width:100%;height:100%}
 <body>
 <div style="position:fixed;left:0;right:0;top:calc(86px + env(safe-area-inset-top,0px));display:flex;gap:8px;justify-content:center;z-index:5;pointer-events:none">
 <button type="button" id="rocket" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffb36b;font-weight:700">ロケット</button>
-<button type="button" id="dive" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#7fe6ff;font-weight:700">潜航/浮上</button>
+<button type="button" id="silent" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#bfe;font-weight:700">静粛</button>
+<button type="button" id="decoy" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffd36b;font-weight:700">デコイ</button>
+<button type="button" id="dive" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#7fe6ff;font-weight:700">▼ 深く</button>
+<button type="button" id="rise" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#7fe6ff;font-weight:700">▲ 浅く</button>
 <button type="button" id="pause" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#fff;font-weight:700">⏸</button>
 <button type="button" id="ammo" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffd36b;font-weight:700">弾：徹甲弾</button>
 <button type="button" id="fleet" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#8fd0ff;font-weight:700">艦隊：随伴</button>
 <button type="button" id="dc" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#9ff0a8;font-weight:700">応急修理</button>
 <button type="button" id="cine" style="display:none;pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#cfe8f5">着弾カメラ ON</button></div>
 <div id="bolt" style="position:fixed;inset:0;background:#e8f0ff;opacity:0;pointer-events:none;z-index:4"></div>
-<div id="scope" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 33%,rgba(0,0,0,.93) 35.5%),radial-gradient(circle at 50% 50%,rgba(0,70,90,.12),rgba(0,30,45,.38))">
+<div id="scope" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,25,40,.7) 100%)">
+  <div id="scopeInfo" style="position:absolute;left:0;right:0;top:calc(50% + min(19vh,27vw));text-align:center;color:#bff;font:700 15px system-ui;text-shadow:0 1px 3px #000"></div>
   <div id="wash" style="position:absolute;inset:0;background:linear-gradient(to top,rgba(210,235,245,.8),rgba(210,235,245,0) 55%);opacity:0"></div>
   <div style="position:absolute;left:50%;top:50%;width:min(52vh,72vw);height:1px;background:#bff;opacity:.65;transform:translateX(-50%)"></div>
   <div style="position:absolute;left:50%;top:50%;height:min(52vh,72vw);width:1px;background:#bff;opacity:.65;transform:translateY(-50%)"></div>
 </div>
-<div id="depthTxt" style="position:fixed;left:0;right:0;top:calc(146px + env(safe-area-inset-top,0px));text-align:center;color:#7fe6ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
+<div id="depthTxt" style="line-height:1.6;position:fixed;left:0;right:0;top:calc(146px + env(safe-area-inset-top,0px));text-align:center;color:#7fe6ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
+<div id="contacts" style="position:fixed;inset:0;pointer-events:none;z-index:4;display:none"></div>
 <div id="banner" style="position:fixed;left:0;right:0;top:30%;text-align:center;font:900 34px system-ui;color:#ffd36b;text-shadow:0 2px 12px #000;opacity:0;pointer-events:none;z-index:6;letter-spacing:.15em"></div>
 <div id="mis" style="position:fixed;left:0;right:0;top:calc(126px + env(safe-area-inset-top,0px));text-align:center;color:#9fe8ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="dmgst" style="position:fixed;left:0;right:0;top:calc(108px + env(safe-area-inset-top,0px));text-align:center;color:#ff9b7a;font:700 12px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
@@ -391,26 +403,20 @@ canvas{display:block;width:100%;height:100%}
   <div class="card">
     <div style="font-size:10px;letter-spacing:.28em;color:#8cc4de;margin-bottom:10px;font-weight:700">PHOTOREALISTIC NAVAL WARFARE</div>
     <h1>WORLD'S SEA WAR</h1>
-    <p>陽光を反射する大海原へ巨艦を駆り出せ。波浪に揺れる艦体を操り、十字線の目標へ主砲斉射を叩き込め。砲弾は弾道を描いて飛翔するため、航行中の敵艦は「◇」の予測偏差点を狙おう。</p>
-    <div style="font-size:11px;color:#93c5dc;margin-top:12px;font-weight:700">出撃艦艇を選択</div>
-    <div id="shiplist"></div>
-    <button type="button" class="btn" id="play">出撃　→</button>
+    
+    
     <div id="modeRow" style="display:flex;gap:6px;margin:8px 0"><button type="button" class="btn" data-md="fleet" style="margin:0">戦艦戦</button><button type="button" class="btn" data-md="sub" style="margin:0">潜水艦戦</button></div>
-    <div id="shop" style="margin-top:10px"><p id="pt" style="color:#ffe066;font-weight:700;margin:4px 0"></p><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
-    <div id="savebox" style="margin-top:10px;font-size:12px;color:#93c5dc">セーブデータ（このブラウザに自動保存。別の端末へはコードで引き継ぎ）
-      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" id="saveOut" style="margin:0">コードを書き出す</button><button type="button" class="btn" id="saveIn" style="margin:0">コードを読み込む</button></div>
-      <textarea id="saveCode" rows="3" spellcheck="false" style="display:none;width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:#06141c;color:#fff;font:11px ui-monospace,monospace;-webkit-user-select:text;user-select:text"></textarea>
-      <p id="saveMsg" role="status" style="margin:4px 0;color:#ffe066"></p></div>
-    <div id="loadout" style="margin-top:10px;font-size:12px;color:#93c5dc"><div id="loName"></div>
-      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
-      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
-    <div id="opts" style="margin-top:10px;font-size:12px;color:#93c5dc">ミッション
+    <p id="pt" style="color:#ffe066;font-weight:700;margin:4px 0"></p><div style="font-size:11px;color:#93c5dc;margin-top:12px;font-weight:700">出撃艦艇を選択</div><div id="shiplist"></div><div class="playbar"><button type="button" class="btn" id="play">出撃　→</button></div><details class="sec" id="secOpts"><summary>出撃設定（ミッション・難易度・海域・画質）</summary><div class="sbody"><div id="opts" style="margin-top:10px;font-size:12px;color:#93c5dc">ミッション
       <div id="msRow" style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-ms="0" style="margin:0">サバイバル</button><button type="button" class="btn" data-ms="1" style="margin:0">船団護衛</button><button type="button" class="btn" data-ms="2" style="margin:0">旗艦撃沈</button><button type="button" class="btn" data-ms="3" style="margin:0">戦役</button></div>
       <div id="stageRow" style="display:none;align-items:center;gap:6px;margin:4px 0"><button type="button" class="btn" data-st="-1" style="margin:0;width:44px">◀</button><span id="stageTxt" style="flex:1;text-align:center"></span><button type="button" class="btn" data-st="1" style="margin:0;width:44px">▶</button></div>難易度
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-d="0" style="margin:0">かんたん</button><button type="button" class="btn" data-d="1" style="margin:0">ふつう</button><button type="button" class="btn" data-d="2" style="margin:0">むずかしい</button></div>海域
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-m="0" style="margin:0">外洋</button><button type="button" class="btn" data-m="1" style="margin:0">島嶼海域</button><button type="button" class="btn" data-m="2" style="margin:0">港湾</button><button type="button" class="btn" data-m="3" style="margin:0">岩礁地帯</button></div>画質
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-q="0" style="margin:0">軽量</button><button type="button" class="btn" data-q="1" style="margin:0">標準</button><button type="button" class="btn" data-q="2" style="margin:0">高画質</button></div></div>
-    <div id="net">
+    </div></details><details class="sec" id="secLoad"><summary>武装調整</summary><div class="sbody"><div id="loadout" style="margin-top:10px;font-size:12px;color:#93c5dc"><div id="loName"></div>
+      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
+      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
+    </div></details><details class="sec" id="secShop"><summary>強化・実績</summary><div class="sbody"><div id="shop" style="margin-top:10px"><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
+    </div></details><details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
       <div style="font-size:11px;color:#93c5dc;margin-top:14px;font-weight:700">オンライン（2人）　艦を選んでから</div>
       <button type="button" class="btn" id="netHost">部屋を作る（対戦）</button>
       <button type="button" class="btn" id="netCoop">部屋を作る（協力してAI艦隊と戦う）</button>
@@ -421,7 +427,11 @@ canvas{display:block;width:100%;height:100%}
       </div>
       <p id="netMsg" role="status" style="margin-top:8px;color:#ffe066"></p>
     </div>
-    <div id="hint">機関操作：左下の矢印レバー（▲▼）を上下にドラッグ、または ▲増速 / ▼減速・W/S・↑/↓ キーで1段階ずつ変速<br>操舵・砲撃：◀取り舵 / 面舵▶ ボタンまたは A/D・←/→ キーで転舵 / マウス・スワイプ照準 / クリック・Space・主砲 / C・副砲 / T・魚雷 / F・航空機に搭乗・艦へ戻る（機銃は長押し / G） / 右クリック・Z・ZOOM ズーム</div>
+    </div></details><details class="sec" id="secSave"><summary>セーブデータ</summary><div class="sbody"><div id="savebox" style="margin-top:10px;font-size:12px;color:#93c5dc">セーブデータ（このブラウザに自動保存。別の端末へはコードで引き継ぎ）
+      <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" id="saveOut" style="margin:0">コードを書き出す</button><button type="button" class="btn" id="saveIn" style="margin:0">コードを読み込む</button></div>
+      <textarea id="saveCode" rows="3" spellcheck="false" style="display:none;width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:#06141c;color:#fff;font:11px ui-monospace,monospace;-webkit-user-select:text;user-select:text"></textarea>
+      <p id="saveMsg" role="status" style="margin:4px 0;color:#ffe066"></p></div>
+    </div></details><details class="sec" id="secHelp"><summary>あそびかた・操作説明</summary><div class="sbody"><p style="margin:0 0 8px;font-size:12px;opacity:.85">陽光を反射する大海原へ巨艦を駆り出せ。波浪に揺れる艦体を操り、十字線の目標へ主砲斉射を叩き込め。砲弾は弾道を描いて飛翔するため、航行中の敵艦は「◇」の予測偏差点を狙おう。</p><div id="hint">機関操作：左下の矢印レバー（▲▼）を上下にドラッグ、または ▲増速 / ▼減速・W/S・↑/↓ キーで1段階ずつ変速<br>操舵・砲撃：◀取り舵 / 面舵▶ ボタンまたは A/D・←/→ キーで転舵 / マウス・スワイプ照準 / クリック・Space・主砲 / C・副砲 / T・魚雷 / F・航空機に搭乗・艦へ戻る（機銃は長押し / G） / 右クリック・Z・ZOOM ズーム</div></div></details>
   </div>
 </div>
 
@@ -1859,20 +1869,15 @@ function spawn(k) {
 }
 
 function subWave() {
-  if (mission.type === 6 && !mission.boss) { mission.boss = spawn('boss'); toast('敵旗艦「冥王」が船団に紛れている', 3); }
-  const nm = 3 + Math.min(5, wave), nd = 2 + Math.floor(wave / 2), nc = wave >= 4 ? Math.floor((wave - 2) / 2) : 0, hd = rnd(0, TAU);
-  const lead = spawn('merchant');
-  lead.h = hd;
-  for (let i = 1; i < nm; i++) {
-    const m = spawn('merchant');
-    m.x = lead.x + rnd(-110, 110) - Math.sin(hd) * i * 28; m.z = lead.z + rnd(-110, 110) - Math.cos(hd) * i * 28; m.h = hd;
+  const n = Math.min(4, 1 + Math.floor((wave + 1) / 2));
+  if (mission.type === 6 && !mission.boss) {
+    const e = spawn('usub');
+    e.elite = true; e.type = '宿敵 U-Fenrir'; e.hp = e.max = Math.round(e.hp * 3); e.pts = 1500; e.spd *= 1.15; mission.boss = e;
+    toast('宿敵 U-Fenrir が近くにいる…', 3);
   }
-  for (let i = 0; i < nd + nc; i++) {
-    const e = spawn(i < nd ? 'dd' : 'cr');
-    e.x = lead.x + rnd(-220, 220); e.z = lead.z + rnd(-220, 220); e.h = hd; e.lead = lead; e.v = e.spd * 0.5;
-  }
+  for (let i = 0; i < n; i++) spawn('usub');
   $('#wave').textContent = 'WAVE ' + wave;
-  toast(`WAVE ${wave} — 商船${nm}隻と護衛${nd + nc}隻`, 2.4);
+  toast(`WAVE ${wave} — 敵潜水艦${n}隻。静かに忍び寄れ`, 2.6);
 }
 function nextWave() {
   if (wave > 1 && stats.waveDmg === 0) ach('perfect');
@@ -1937,6 +1942,7 @@ let conn = null, foeShip = null, netMode = 'duel', isHost = false, waiting = fal
 const coop = () => !!foeShip && netMode !== 'duel';
 const crew = () => !!foeShip && netMode === 'crew';
 const enemyDef = k => {
+  if (k === 'usub') return { ...DEF.dd, enemy: true, tp: [], col: 0x2a3238, type: '敵潜水艦', hp: 260, spd: 9, pts: 400, dmg: 0, range: 0 };
   if (k === 'merchant') return { ...DEF.cr, enemy: true, col: 0x7a6a4a, tp: [], type: '商船', hp: 220, spd: 5.5, pts: 150, dmg: 0, range: 0 };
   if (k === 'sub') return { ...DEF.dd, enemy: true, tp: [], col: 0x1d252b, hp: 220, spd: 8, pts: 250, type: '潜水艦', dmg: 90 };
   if (k === 'boss') { const b = enemyDef('superyamato'); return { ...b, hp: b.hp * 2, pts: 3000, type: '超弩級戦艦「冥王」', col: 0x3a1f22 }; }
@@ -1995,54 +2001,254 @@ function dmgShip(s, n, x, y, z) {
   }
 }
 
+let uwOn = false, uwBg = null;
+const angd = q => Math.atan2(Math.sin(q), Math.cos(q));
+const uwCaustic = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 150; i++) {
+    g.strokeStyle = `rgba(170,240,255,${rnd(0.15, 0.55)})`; g.lineWidth = rnd(1, 3); g.beginPath();
+    const x = rnd(0, 256), y = rnd(0, 256);
+    g.moveTo(x, y); g.bezierCurveTo(x + rnd(-40, 40), y + rnd(-40, 40), x + rnd(-40, 40), y + rnd(-40, 40), x + rnd(-50, 50), y + rnd(-50, 50)); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36, 36); return t;
+})();
+const uwCeil = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.MeshBasicMaterial({ map: uwCaustic, color: 0xbff4ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+uwCeil.rotation.x = Math.PI / 2; uwCeil.position.y = 0.3;
+const uwFloor = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.MeshStandardMaterial({ color: 0x20302e, roughness: 1 }));
+uwFloor.rotation.x = -Math.PI / 2; uwFloor.position.y = -98;
+const uwRays = Array.from({ length: 7 }, (_, i) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(26, 170), new THREE.MeshBasicMaterial({ color: 0xa8ecff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.userData = { ox: rnd(-90, 90), oz: rnd(-90, 90), ph: i * 1.7 }; return m;
+});
+const uwSnow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 900 }, () => new THREE.Vector3(rnd(-90, 90), rnd(-60, 60), rnd(-90, 90)))), new THREE.PointsMaterial({ color: 0xd8f2f2, size: 0.35, transparent: true, opacity: 0.55 }));
+uwSnow.frustumCulled = false;
+const uwAll = [uwCeil, uwFloor, uwSnow, ...uwRays];
+for (const o of uwAll) { o.visible = false; scene.add(o); }
+function setUnderwater(on) {
+  if (on === uwOn) return;
+  uwOn = on;
+  sea.visible = !on; sky.visible = !on;
+  for (const o of uwAll) o.visible = on;
+  if (on) {
+    uwBg = scene.background; scene.background = new THREE.Color(0x06394f);
+    scene.fog.color.set(0x06394f); scene.fog.density = 0.011; seaMat.uniforms.uFogDensity.value = 0.011; rain.visible = false;
+  } else {
+    scene.background = uwBg;
+    const [, fog, , , col] = WEATHER[Math.max(0, weather)];
+    scene.fog.density = seaMat.uniforms.uFogDensity.value = fog; scene.fog.color.set(col); rain.visible = weather === 2;
+  }
+}
+function updUnderwater(dt) {
+  const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
+  uwCeil.position.x = cx; uwCeil.position.z = cz; uwFloor.position.x = cx; uwFloor.position.z = cz;
+  uwCaustic.offset.x = (tt * 0.012) % 1; uwCaustic.offset.y = (tt * 0.008) % 1;
+  uwSnow.position.set(cx, cy, cz);
+  uwRays.forEach(m => {
+    const u = m.userData;
+    m.position.set(cx + u.ox + Math.sin(tt * 0.2 + u.ph) * 12, -45, cz + u.oz + Math.cos(tt * 0.17 + u.ph) * 12);
+    m.rotation.set(0, Math.atan2(cx - m.position.x, cz - m.position.z), 0.2);
+    m.material.opacity = 0.05 + 0.04 * Math.sin(tt * 0.6 + u.ph);
+  });
+}
+function uwBoom(x, y, z) {
+  boom(x, y, z, 14);
+  for (let i = 0; i < 8; i++) puff(x + rnd(-6, 6), y + rnd(-3, 5), z + rnd(-6, 6), 0, 3, 0, 1.4, 4, 3, 0xe8f6ff, 0.7, false);
+}
+function updHidFlags(p) {
+  for (const f of foes) {
+    if (!f.subU) continue;
+    f.hid = f.depth < -3 && !f.sink && Math.hypot(f.x - p.x, f.z - p.z) > 520 && !(f.reveal > 0);
+    f.reveal = Math.max(0, (f.reveal || 0) - 1 / 60);
+    f.g.visible = !f.hid;
+  }
+}
+function updContacts(p) {
+  const ct = $('#contacts');
+  ct.style.display = '';
+  let i = 0;
+  for (const f of foes) {
+    if (!f.subU || f.sink || f.hid || i >= 6) continue;
+    let el = ct.children[i];
+    if (!el) { el = document.createElement('div'); el.style.cssText = 'position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:6px;font:700 12px system-ui;white-space:nowrap;border:1px solid;background:#021822cc'; ct.appendChild(el); }
+    const v = new THREE.Vector3(f.x, f.g.position.y + 2, f.z).project(camera);
+    let x = v.x, y = v.y;
+    if (v.z > 1) { x = -x; y = -1; }
+    x = clamp(x, -0.9, 0.9); y = clamp(y, -0.88, 0.88);
+    el.style.left = ((x * 0.5 + 0.5) * innerWidth) + 'px'; el.style.top = ((-y * 0.5 + 0.5) * innerHeight) + 'px';
+    const col = f.alert > 0 ? '#ff6a5a' : '#ffd36b';
+    el.style.color = col; el.style.borderColor = col; el.style.display = '';
+    el.textContent = `${f.type} ${Math.round(Math.hypot(f.x - p.x, f.z - p.z))}m ・深度${Math.round(-f.depth)}m`;
+    i++;
+  }
+  for (; i < ct.children.length; i++) ct.children[i].style.display = 'none';
+}
+function usubShell(s, a) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 5.2, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8f9a9a, metalness: 0.7, roughness: 0.4 }));
+  m.position.set(s.x + Math.sin(a) * s.L * 0.45, s.depth, s.z + Math.cos(a) * s.L * 0.45); m.rotation.y = a; scene.add(m);
+  shells.push({ m, vx: Math.sin(a) * 64, vy: 0, vz: Math.cos(a) * 64, own: false, dmg: 150, td: s.depth, torpedo: true, t: 0, tr: 0 });
+}
+function usubAI(s, dt) {
+  s.depth += clamp((s.dt ?? s.depth) - s.depth, -5 * dt, 5 * dt);
+  const dp = player.depth < -3, rr = (!dp ? 1300 : player.v > 4 ? 560 : 300) * (player.silent && dp ? 0.5 : 1);
+  const dist = Math.hypot(player.x - s.x, player.z - s.z);
+  if (dist < rr && !player.sink) { s.alert = 7; s.last = { x: player.x, z: player.z }; } else s.alert = (s.alert || 0) - dt;
+  if (decoy && decoy.t > 0 && Math.hypot(decoy.x - s.x, decoy.z - s.z) < 520 && !(s.alert > 0 && dist < rr * 0.7)) { s.alert = Math.max(s.alert || 0, 5); s.last = { x: decoy.x, z: decoy.z }; }
+  s.dtT = (s.dtT ?? 0) - dt; s.dodge = (s.dodge || 0) - dt;
+  if (!(s.alert > 0)) {
+    s.pwT = (s.pwT ?? 0) - dt;
+    if (s.pwT <= 0 || !s.pw) { s.pwT = 25; s.pw = { x: player.x + rnd(-500, 500), z: player.z + rnd(-500, 500) }; }
+    const w = Math.atan2(s.pw.x - s.x, s.pw.z - s.z);
+    s.h += clamp(angd(w - s.h), -0.3 * dt, 0.3 * dt); s.v = lerp(s.v, s.spd * 0.55, dt * 0.4);
+    if (s.dtT <= 0) { s.dtT = rnd(10, 20); s.dt = -rnd(10, 32); }
+    return;
+  }
+  const L = s.last, dx = L.x - s.x, dz = L.z - s.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz);
+  const want = d > 480 ? to : to + (s.id % 2 ? 1 : -1) * 1.3;
+  s.h += clamp(angd(want - s.h), -0.6 * dt, 0.6 * dt); s.v = lerp(s.v, s.spd * (d > 480 ? 1 : 0.8), dt * 0.4);
+  if (s.dtT <= 0) { s.dtT = 6; s.dt = clamp(player.depth + rnd(-8, 8), -36, -6); }
+  if (s.dodge <= 0) for (const q of shells) {
+    if (!q.own || !q.torpedo || q.td === undefined) continue;
+    if (Math.hypot(q.m.position.x - s.x, q.m.position.z - s.z) < 260 && Math.abs(q.td - s.depth) < 12 && Math.random() < 0.75) {
+      s.dt = clamp(q.td + (s.depth >= q.td ? 16 : -16), -36, -6); s.dodge = 3; break;
+    }
+  }
+  s.reload = (s.reload ?? 4) - dt;
+  if (s.reload <= 0 && d < 680 && Math.abs(angd(to - s.h)) < 0.35 && s.alert > 0) {
+    s.reload = s.elite ? 4.5 : 8; s.reveal = 6;
+    const n = s.elite ? 3 : 2;
+    for (let k = 0; k < n; k++) usubShell(s, to + (k - (n - 1) / 2) * 0.07 + rnd(-0.04, 0.04));
+    sfx('cannon', Math.hypot(s.x - player.x, s.z - player.z) * 0.5);
+    toast('敵潜水艦が魚雷を発射！', 1.4);
+  }
+}
 function subTorpHit() {
-  if (!player?.sub || player.sink || over) return;
   for (let i = shells.length - 1; i >= 0; i--) {
     const q = shells[i];
-    if (!q.torpedo || q.own || q.ghost) continue;
+    if (!q.torpedo || q.td === undefined) continue;
     const p = q.m.position;
-    if (Math.hypot(p.x - player.x, p.z - player.z) < player.W * 1.3 + 4 && player.depth > -14) {
-      dmgShip(player, q.dmg, p.x, player.g.position.y, p.z);
-      boom(p.x, 1, p.z, 12); shake = Math.max(shake, 4); toast('被雷！ 深く潜れば魚雷は避けられる', 1.6);
-      scene.remove(q.m); shells.splice(i, 1);
+    p.y = q.td;
+    if (q.own) {
+      for (const f of foes) {
+        if (!f.subU || f.sink) continue;
+        if (Math.hypot(p.x - f.x, p.z - f.z) < f.W * 1.4 + 6 && Math.abs(q.td - f.depth) < 10) {
+          dmgShip(f, q.dmg, f.x, f.g.position.y, f.z); uwBoom(p.x, q.td, p.z); toast('命中！', 1);
+          scene.remove(q.m); shells.splice(i, 1); break;
+        }
+      }
+    } else if (player?.sub && !player.sink && !q.ghost && !over) {
+      if (Math.hypot(p.x - player.x, p.z - player.z) < player.W * 1.4 + 6 && Math.abs(q.td - player.depth) < 10) {
+        dmgShip(player, q.dmg, p.x, player.g.position.y, p.z); uwBoom(p.x, q.td, p.z); shake = Math.max(shake, 4);
+        toast('被雷！ 深度を変えれば魚雷は避けられる', 1.8);
+        scene.remove(q.m); shells.splice(i, 1);
+      }
     }
   }
 }
+const SUBHELP = '<b>【潜水艦どうしの戦い】</b><br>① <b>N</b>で深く、<b>H</b>で浅く（ボタンも可）。海の中に潜ると視点が水中になり、敵に見つかりにくくなります。<br>② 敵は深く潜っていると見えません。<b>ソナー範囲520m</b>に入ると赤・黄の目標マーカーが出ます。<br>③ 十字線をマーカーに合わせると<b>ロック</b>。魚雷は先回りし、<b>深度も自動</b>で合わせます。発射：Space／クリック。<br>④ 魚雷は<b>敵と同じ深度</b>でないと当たりません。敵の魚雷が来たら、深度を変えて避けます。<br>⑤ 探知されたら：<b>静粛(M)</b>で音を消す、<b>デコイ(K)</b>で敵を引きつけます。<br>速度・旋回は W/S/A/D、一時停止は P。';
+function toggleSilent() {
+  if (!player?.sub || !started || over || player.sink) return;
+  player.silent = !player.silent;
+  toast(player.silent ? '静粛航行：発見されにくいが、とても遅い' : '静粛航行を解除', 1.4);
+}
+function dropDecoy() {
+  if (!player?.sub || !started || over || player.sink) return;
+  if (decoyCd > 0) return toast(`デコイは あと${Math.ceil(decoyCd)}秒`, 1);
+  decoy = { x: player.x - Math.sin(player.h) * 30, z: player.z - Math.cos(player.h) * 30, t: 12 }; decoyCd = 25;
+  toast('デコイ投入！ 敵を引きつける', 1.6);
+}
+function ammoBlast(s) {
+  boom(s.x, 8, s.z, 34); showBanner('弾薬船 大爆発！'); shake = Math.max(shake, 5);
+  for (let i = 0; i < 6; i++) puff(s.x + rnd(-20, 20), 3, s.z + rnd(-20, 20), 0, 8, 0, 4, 10, 8, 0xff7a20, 0.9, true);
+  for (const f of foes) if (f !== s && !f.sink && Math.hypot(f.x - s.x, f.z - s.z) < 160) dmgShip(f, 180, f.x, f.g.position.y + f.H, f.z);
+  const d = Math.hypot(player.x - s.x, player.z - s.z);
+  if (d < 130 && !player.sink) { dmgShip(player, 90 * (1 - d / 160), player.x, player.g.position.y, player.z); toast('爆風に巻き込まれた！', 1.4); }
+}
+function arrowFor(rel) {
+  const a = Math.abs(rel);
+  return a < 0.4 ? '⬆' : a < 1.2 ? (rel > 0 ? '↖' : '↗') : a < 2.2 ? (rel > 0 ? '⬅' : '➡') : '⬇';
+}
+function subHud(p, deep) {
+  const alerted = foes.some(f => f.subU && f.alert > 0 && !f.sink);
+  let near = null, nd = 1e9;
+  for (const f of foes) { if (f.sink || f.hid) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < nd) { nd = d; near = f; } }
+  let st = '潜伏中', col = '#7fe6ff';
+  if (alerted) { st = '⚠ 探知されている'; col = '#ff6a5a'; }
+  else if (!deep) { st = '浮上中：目立つ'; col = '#ffd36b'; }
+  let guide;
+  if (alerted) guide = '探知された！ 深度を変え、静粛(M)かデコイ(K)で振り切れ';
+  else if (!deep) guide = 'Nで深く潜ろう。海中で敵潜水艦を音で探す';
+  else if (tgtShip && !tgtShip.sink) guide = 'ロック中！ Space／クリックで魚雷（深度も自動で合う）';
+  else if (near) guide = '目標マーカーに十字線を合わせよう';
+  else guide = '敵はまだ遠い。静かに進んで探そう（ソナー範囲520m）';
+  let tline = '';
+  if (near) {
+    const to = Math.atan2(near.x - p.x, near.z - p.z), rel = angd(to - p.h);
+    tline = `最寄り目標：${near.type} ${arrowFor(rel)} ${Math.round(nd)}m`;
+  }
+  return `深度 ${Math.round(-p.depth)}m（目標${Math.round(-p.diveTarget)}m）　魚雷 ${subReload > 0 ? Math.ceil(subReload) + 's' : 'OK'}　静粛 ${p.silent ? 'ON' : 'OFF'}　デコイ ${decoyCd > 0 ? Math.ceil(decoyCd) + 's' : 'OK'}<br><span style="color:${col}">${st}</span>　<span style="color:#fff">${guide}</span><br>${tline}`;
+}
+function riseStep() {
+  if (!player?.sub || !started || over || player.sink) return;
+  player.diveTarget = -12 * clamp(Math.round(-player.diveTarget / 12) - 1, 0, 3);
+  toast(`目標深度 ${-player.diveTarget}m`, 1.2);
+}
 function toggleDive() {
   if (!player?.sub || !started || over || player.sink) return;
-  player.diveTarget = player.diveTarget < 0 ? 0 : -24;
-  toast(player.diveTarget < 0 ? '潜航開始！ 潜望鏡深度へ' : '浮上開始', 1.4);
+  player.diveTarget = -12 * clamp(Math.round(-player.diveTarget / 12) + 1, 0, 3);
+  toast(`目標深度 ${-player.diveTarget}m`, 1.2);
 }
 function fireSub() {
   if (!started || over || paused || player.sink || subReload > 0) return;
   subReload = player.subRel;
-  const base = getForwardArcTarget(player.x, player.z, tgtPoint.x, tgtPoint.z, player.h, Math.PI * 0.4).angle, n = player.tubes;
+  let tx = tgtPoint.x, tz = tgtPoint.z;
+  if (tgtShip && !tgtShip.sink) {
+    let t = 0;
+    for (let k = 0; k < 3; k++) {
+      tx = tgtShip.x + Math.sin(tgtShip.h) * (tgtShip.v || 0) * t; tz = tgtShip.z + Math.cos(tgtShip.h) * (tgtShip.v || 0) * t;
+      t = Math.hypot(tx - player.x, tz - player.z) / 68;
+    }
+  }
+  const base = getForwardArcTarget(player.x, player.z, tx, tz, player.h, Math.PI * 0.4).angle, n = player.tubes;
+  const td = tgtShip && tgtShip.subU && !tgtShip.sink ? tgtShip.depth : player.depth;
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * 0.05;
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 5.2, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9da9a9, metalness: 0.72, roughness: 0.38 }));
-    m.position.set(player.x + Math.sin(a) * player.L * 0.45, 0.2, player.z + Math.cos(a) * player.L * 0.45);
+    m.position.set(player.x + Math.sin(a) * player.L * 0.45, td, player.z + Math.cos(a) * player.L * 0.45);
     scene.add(m);
-    shells.push({ m, vx: Math.sin(a) * 68, vy: 0, vz: Math.cos(a) * 68, own: true, dmg: 210 * UP.dmg * (1 + 0.08 * save.gun), t: 0, tr: 0, torpedo: true });
+    shells.push({ m, vx: Math.sin(a) * 68, vy: 0, vz: Math.cos(a) * 68, own: true, dmg: 210 * UP.dmg * (1 + 0.08 * save.gun), td, t: 0, tr: 0, torpedo: true });
     puff(m.position.x, 0.3, m.position.z, 0, 0.5, 0, 1.2, 3, 2.4, 0xe8f6ff, 0.8, false);
   }
   sfx('cannon', 0.7); toast(`魚雷${n}本、発射！`, 1);
 }
 function updSub(dt) {
   const sc = $('#scope'), sd = $('#depthTxt');
-  if (!player?.sub) { sc.style.display = 'none'; sd.textContent = ''; }
+  if (!player?.sub) { sc.style.display = 'none'; sd.textContent = ''; setUnderwater(false); $('#contacts').style.display = 'none'; }
   else {
     const p = player;
     p.depth += clamp(p.diveTarget - p.depth, -dt * 6, dt * 6);
     const deep = p.depth < -3;
-    p.spd = p.spdBase * (1 - (p.dm?.eng || 0)) * (deep ? 0.55 : 1);
+    setUnderwater(p.depth < -2); if (uwOn) updUnderwater(dt);
+    updHidFlags(p); updContacts(p);
+    if (p.depth < -2 && Math.random() < dt * 9) puff(p.x - Math.sin(p.h) * p.L * 0.45, p.g.position.y + 1, p.z - Math.cos(p.h) * p.L * 0.45, 0, 2, 0, 0.5, 1.2, 3, 0xe8f6ff, 0.6, false);
+    p.spd = p.spdBase * (1 - (p.dm?.eng || 0)) * (deep ? (p.silent ? 0.35 : 0.55) : 1);
     sc.style.display = deep ? 'block' : 'none';
-    if (deep && Math.random() < dt * 0.3) {
+    if (false) {
       const w = $('#wash');
       w.style.transition = 'none'; w.style.opacity = 0.75;
       requestAnimationFrame(() => requestAnimationFrame(() => { w.style.transition = 'opacity 1.4s'; w.style.opacity = 0; }));
     }
     subReload = Math.max(0, subReload - dt);
-    sd.textContent = `深度 ${Math.round(-p.depth)}m　${p.diveTarget < 0 ? '潜航' : '浮上'}　魚雷 ${subReload > 0 ? Math.ceil(subReload) + 's' : 'OK'}　${subMode() ? (foes.some(f => f.alert > 0 && !f.sink) ? '⚠ 発見されている' : '未発見') : ''}`;
+    sd.innerHTML = subHud(p, deep);
+    decoyCd = Math.max(0, decoyCd - dt);
+    if (decoy) {
+      decoy.t -= dt; decoyT.x = decoy.x; decoyT.z = decoy.z;
+      if (Math.random() < dt * 4) puff(decoy.x, 0.4, decoy.z, 0, 0.4, 0, 1.2, 2.6, 2, 0xe8f6ff, 0.7, false);
+      if (decoy.t <= 0) decoy = null;
+    }
+    const si = $('#scopeInfo');
+    if (deep && tgtShip && !tgtShip.sink) { const dd = Math.hypot(tgtShip.x - p.x, tgtShip.z - p.z); si.textContent = `🎯 ${tgtShip.type}　${Math.round(dd)}m　命中まで約${Math.round(dd / 68)}秒`; }
+    else si.textContent = '';
     p.wkS = (p.wkS || 0) - dt;
     if (p.wkS <= 0 && p.depth < -0.5 && (p.v > 1 || Math.abs(p.diveTarget - p.depth) > 0.5)) {
       p.wkS = 0.12;
@@ -2119,7 +2325,7 @@ function updShellsRaw(dt) {
     if (s.tr <= 0) { s.tr = 0.045; puff(p.x, p.y, p.z, 0, 0, 0, 1.3, 2.2, 5.5, 0xe6eef5, 0.42, false); }
 
     let hit = false;
-    const list = s.ghost ? [] : s.own ? foes : [...(((player.depth || 0) < -3 || (player.sub && s.torpedo)) ? [] : [player]), ...allies.filter(a => !a.sink && !a.remote)];
+    const list = s.ghost ? [] : s.own ? foes.filter(f => !f.subU) : [...(((player.depth || 0) < -3 || (player.sub && s.torpedo)) ? [] : [player]), ...allies.filter(a => !a.sink && !a.remote)];
     for (const sh of list) {
       if (!sh || sh.sink) continue;
       const contact = s.torpedo ? inTorpedoHitbox(sh, p) : inShip(sh, p);
@@ -2243,7 +2449,7 @@ function islandPhysics() {
 const allies = [], FLEET = ['随伴', '攻撃', '防衛'];
 let mission = { type: 0, arrived: 0, sunk: 0, done: false };
 let pingAt = -99;
-let stats = { kills: 0, dmgIn: 0, waveDmg: 0, merch: 0, esc: 0 }, slowT = 0, weatherOff = 0;
+let stats = { kills: 0, dmgIn: 0, waveDmg: 0, merch: 0, esc: 0, subs: 0 }, slowT = 0, weatherOff = 0;
 const ACH = { first: '初撃沈', k10: '10隻撃沈', k50: '50隻撃沈', combo5: '5連続撃沈', perfect: '完全防御', boss: '旗艦撃沈', m1: '作戦成功', camp: '全戦役クリア', scamp: '潜水艦戦役クリア' };
 const CAMP = [
   { n: '第1幕 ソロモンの夜戦', kind: 3, goal: 3, map: 1, w: 4, brief: '夜の島嶼海域で、敵艦隊を3ウェーブ撃退せよ' },
@@ -2252,10 +2458,10 @@ const CAMP = [
   { n: '第4幕 レイテ沖の決戦', kind: 2, map: 3, w: 2, brief: '嵐の岩礁地帯。敵旗艦「冥王」を撃沈せよ' }
 ];
 const SUBCAMP = [
-  { n: '第1幕 大西洋の船団', kind: 4, goal: 6, map: 3, w: 0, brief: '商船を6隻沈めよ。浮上せず、そっと近づけ' },
-  { n: '第2幕 月夜の追跡', kind: 4, goal: 8, map: 1, w: 4, brief: '夜の島嶼海域で商船8隻を撃沈せよ' },
-  { n: '第3幕 護衛艦狩り', kind: 5, goal: 6, map: 2, w: 3, brief: '濃霧の港湾。護衛艦を6隻沈めよ' },
-  { n: '第4幕 旗艦を討て', kind: 6, map: 3, w: 2, brief: '嵐の中、敵旗艦「冥王」を魚雷で沈めよ' }
+  { n: '第1幕 最初の遭遇', kind: 4, goal: 3, map: 3, w: 0, brief: '敵潜水艦を3隻沈めよ。潜航して静かに忍び寄れ' },
+  { n: '第2幕 月夜の狩り', kind: 4, goal: 5, map: 1, w: 4, brief: '夜の島嶼海域。敵潜水艦5隻を撃沈せよ' },
+  { n: '第3幕 霧の中の決闘', kind: 4, goal: 6, map: 2, w: 3, brief: '濃霧の港湾。見えない敵を音で探し、6隻沈めよ' },
+  { n: '第4幕 宿敵 U-Fenrir', kind: 6, map: 3, w: 2, brief: '嵐の中、敵のエース潜水艦を沈めよ' }
 ];
 const camp = () => subMode() ? SUBCAMP : CAMP;
 const getCur = () => (subMode() ? save.scur : save.cur) ?? 0;
@@ -2313,8 +2519,9 @@ function modeApply() {
   for (const b of $('#shiplist').querySelectorAll('.sp')) b.style.display = !!SHIPS[b.dataset.k].sub === sub ? '' : 'none';
   if (!!SHIPS[selShip].sub !== sub) { selShip = sub ? 'uboat' : 'nagato'; markSel(); setPlayer(selShip); }
   for (const id of ['ammo', 'fleet', 'rocket']) $('#' + id).style.display = sub ? 'none' : '';
-  $('#dive').style.display = sub ? '' : 'none';
+  for (const id of ['dive', 'rise', 'silent', 'decoy']) $('#' + id).style.display = sub ? '' : 'none';
   $('#loadout').style.display = sub ? 'none' : '';
+  $('#secLoad').style.display = sub ? 'none' : '';
   $('#net').style.display = '';
   $('#netCrew').style.display = sub ? 'none' : '';
   if (sub && (save.ms === 1 || save.ms === 2)) save.ms = 0;
@@ -2339,6 +2546,9 @@ function showBanner(t) {
   requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = 'opacity 1.8s, transform 1.8s'; b.style.opacity = 0; b.style.transform = 'scale(1)'; }));
 }
 function highlight(s) {
+  if (s.subU) stats.subs++;
+  if (s.elite) ach('boss');
+  if (s.ammoShip) ammoBlast(s);
   if (s.kind === 'merchant') stats.merch++; else if (s.type === '駆逐艦' || s.type === '巡洋艦') stats.esc++;
   stats.kills++; save.kills = (save.kills || 0) + 1;
   ach('first'); if (save.kills >= 10) ach('k10'); if (save.kills >= 50) ach('k50'); if (combo >= 5) ach('combo5');
@@ -2361,6 +2571,9 @@ function missionWin(title, msg, bonus) {
   store(); netEnd(title, msg);
 }
 let rocketCd = 0, subReload = 0, lastDc = -99;
+let decoy = null, decoyCd = 0;
+const decoyT = { x: 0, z: 0, vx: 0, vz: 0, v: 5, depth: -24 };
+const SUBHELP_OLD = '<b>【潜水艦の遊び方】</b><br>① <b>N</b>キー／「潜航/浮上」で潜航。潜ると潜望鏡の視界になり、敵に見つかりにくくなります。<br>② 画面上の「最寄り目標」の矢印の方へ進み、商船に近づきます。<br>③ 十字線を船に合わせると<b>ロック</b>。魚雷は自動で先回りして狙います。発射：Space／クリック。<br>④ 護衛艦に見つかったら（⚠）：深く潜る・<b>静粛航行(M)</b>・<b>デコイ(K)</b>で逃げます。<br>⑤ <b>弾薬船</b>は沈めると大爆発。周りの船を巻き込めますが、近づきすぎに注意。<br>速度・旋回は W/S/A/D、一時停止は P。';
 const subMode = () => save.mode === 'sub';
 const charges = [];
 let fleetCmd = 0, fleetAnchor = { x: 0, z: 0 };
@@ -2376,7 +2589,7 @@ function topUpAllies() {
 }
 function startMission() {
   const st = save.ms === 3 ? camp()[Math.min(getCur(), camp().length - 1)] : null;
-  mission = { type: st ? st.kind : (subMode() ? 0 : (save.ms ?? 0)), arrived: 0, sunk: 0, done: false, st, base: { m: stats.merch, e: stats.esc }, goalWaves: st?.goal || 0, air: !!st?.air };
+  mission = { type: st ? st.kind : (subMode() ? 0 : (save.ms ?? 0)), arrived: 0, sunk: 0, done: false, st, base: { m: stats.merch, e: stats.esc, s: stats.subs }, goalWaves: st?.goal || 0, air: !!st?.air };
   if (foeShip || !mission.type) return;
   if (st) { buildMap(st.map); weatherOff = st.w; weather = -1; toast(st.n + '：' + st.brief, 4); }
   if (mission.type === 1) {
@@ -2413,12 +2626,12 @@ function updMission(dt) {
   } else if (mission.type >= 4) {
     const st = mission.st, b = mission.boss;
     if (mission.type === 6) {
-      el.textContent = b && foes.includes(b) && !b.sink ? `旗艦「冥王」を魚雷で撃沈せよ（耐久 ${'■'.repeat(Math.max(1, Math.ceil(10 * b.hp / b.max)))}）` : '旗艦を捜索せよ';
-      if (!mission.done && b && (!foes.includes(b) || b.sink)) missionWin('旗艦撃沈！ 作戦成功', `スコア：${score}`, 3500);
+      el.textContent = b && foes.includes(b) && !b.sink ? `宿敵 U-Fenrir を撃沈せよ（耐久 ${'■'.repeat(Math.max(1, Math.ceil(10 * b.hp / b.max)))}）` : '宿敵を捜索せよ';
+      if (!mission.done && b && (!foes.includes(b) || b.sink)) missionWin('宿敵撃沈！ 作戦成功', `スコア：${score}`, 3500);
     } else {
-      const cnt = mission.type === 4 ? stats.merch - mission.base.m : stats.esc - mission.base.e;
-      el.textContent = `${mission.type === 4 ? '商船撃沈' : '護衛艦撃沈'} ${cnt}/${st.goal}`;
-      if (!mission.done && cnt >= st.goal) missionWin('作戦成功！', `${mission.type === 4 ? '商船' : '護衛艦'}${cnt}隻を撃沈　スコア：${score}`, 1500 + 400 * st.goal);
+      const cnt = stats.subs - (mission.base.s ?? 0);
+      el.textContent = `敵潜水艦撃沈 ${cnt}/${st.goal}`;
+      if (!mission.done && cnt >= st.goal) missionWin('作戦成功！', `敵潜水艦${cnt}隻を撃沈　スコア：${score}`, 1500 + 400 * st.goal);
     }
   } else {
     el.textContent = `防衛任務：ウェーブ ${Math.min(wave, mission.goalWaves)}/${mission.goalWaves}`;
@@ -2445,6 +2658,7 @@ function mkAllyShip(k, hpMul) {
   return mkShip({ ...d, col: 0x5d7894, type: k === 'cr' ? '味方巡洋艦' : '味方駆逐艦', pts: 0, hp: Math.round(d.hp * hpMul), dmg: Math.round(d.dmg * 1.15) });
 }
 function cycleFleet() {
+  if (subMode()) return;
   if (coop() && !isHost) return toast('艦隊命令は部屋を作った人が出します', 1.4);
   fleetCmd = (fleetCmd + 1) % 3;
   fleetAnchor = { x: player.x, z: player.z };
@@ -2612,13 +2826,18 @@ function setPause(v) {
 }
 function showTut(v) {
   $('#tut').style.display = v ? 'grid' : 'none';
-  if (v) { $('#tutBody').innerHTML = $('#hint').innerHTML + '<br>Q：弾種　B：艦隊命令　V：応急修理　P：一時停止　X：ロケット弾（航空機搭乗中）　N：潜航・浮上（潜水艦）<br>画面上のボタンでも操作できます。'; userPause = true; }
-  else { userPause = $('#pausemenu').style.display === 'grid'; save.tut = 1; store(); }
+  if (v) { $('#tutBody').innerHTML = subMode() ? SUBHELP : $('#hint').innerHTML + '<br>Q：弾種　B：艦隊命令　V：応急修理　P：一時停止　X：ロケット弾（航空機搭乗中）　N：潜航・浮上（潜水艦）<br>画面上のボタンでも操作できます。'; userPause = true; }
+  else { userPause = $('#pausemenu').style.display === 'grid'; if (subMode()) save.stut = 1; else save.tut = 1; store(); }
 }
 function setupPause() {
   $('#pause').onclick = () => setPause(true);
   $('#rocket').onclick = fireRocket;
   $('#dive').onclick = toggleDive;
+  $('#rise').onclick = riseStep;
+  addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat) riseStep(); });
+  $('#silent').onclick = toggleSilent;
+  $('#decoy').onclick = dropDecoy;
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) toggleSilent(); if (e.code === 'KeyK' && !e.repeat) dropDecoy(); });
   addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) toggleDive(); });
   addEventListener('keydown', e => { if (e.code === 'KeyX' && !e.repeat) fireRocket(); });
   $('#resume').onclick = () => setPause(false);
@@ -2634,7 +2853,7 @@ function setupPause() {
     if (document.pointerLockElement) lockWas = true;
     else if (lockWas) { lockWas = false; setPause(true); }
   });
-  $('#play').addEventListener('click', () => { applyLoadout(); startMission(); if (player.sub) toast('潜航：Nキー／ボタン。潜望鏡で狙って魚雷を撃て。駆逐艦の爆雷に注意', 5); if (!save.tut) showTut(true); });
+  $('#play').addEventListener('click', () => { applyLoadout(); startMission(); if (player.sub) toast('潜水艦戦：Nで深く潜り、静かに敵潜水艦を探して魚雷で沈めよう', 5); if (subMode() ? !save.stut : !save.tut) showTut(true); });
 }
 function cycleAmmo() { ammo = (ammo + 1) % 3; ammoUI(); }
 const spot = new THREE.SpotLight(0xdfeaff, 0, 900, 0.16, 0.5, 0);
@@ -2651,9 +2870,8 @@ function updWorld(dt) {
   if (w !== weather) {
     weather = w;
     const [name, fog, light, exp, col] = WEATHER[w];
-    scene.fog.density = seaMat.uniforms.uFogDensity.value = fog;
-    scene.fog.color.set(col); sun.intensity = light; renderer.toneMappingExposure = exp;
-    rain.visible = w === 2;
+    if (!uwOn) { scene.fog.density = seaMat.uniforms.uFogDensity.value = fog; scene.fog.color.set(col); } sun.intensity = light; renderer.toneMappingExposure = exp;
+    rain.visible = w === 2 && !uwOn;
     if (wave > 1) toast('天候：' + name, 2);
   }
   if (rain.visible) {
@@ -2716,7 +2934,7 @@ function updWorld(dt) {
     if (!q.torpedo) continue;
     const p = q.m.position;
     q.wk = (q.wk || 0) - dt;
-    if (q.wk <= 0) { q.wk = 0.12; puff(p.x, 0.4, p.z, 0, 0.3, 0, 1.3, 2, 5, 0xffffff, 0.55, false); }
+    if (q.wk <= 0) { q.wk = 0.12; puff(p.x, q.td ?? 0.4, p.z, 0, 0.3, 0, 1.3, 2, 5, 0xffffff, 0.55, false); }
     if (!q.own && !q.ghost && warnT <= 0 && Math.hypot(p.x - player.x, p.z - player.z) < 320) { warnT = 3; toast('⚠ 魚雷接近！ 回避せよ', 1.6); }
   }
   const dm = player.dm || { eng: 0, rud: 0 }, dead = player.tur.filter(q => q.dead).length;
@@ -2804,6 +3022,7 @@ function mkEnemy(k) {
   const f = mkShip(enemyDef(k));
   f.hp *= DIFFS[save.diff][2]; f.max *= DIFFS[save.diff][2];
   if (k === 'sub') f.g.scale.set(0.8, 0.3, 1);
+  if (k === 'usub') { f.g.scale.set(0.85, 0.5, 1); f.subU = true; f.depth = -rnd(12, 24); f.dt = f.depth; f.reload = 4; }
   if (k === 'boss') f.g.scale.multiplyScalar(1.25);
   return f;
 }
@@ -2971,6 +3190,7 @@ function fireTorpedo() {
 
 function enemyAI(s, dt) {
   if (!player) return;
+  if (s.kind === 'usub' && !s.sink) { usubAI(s, dt); return; }
   if (s.kind === 'merchant' && !s.sink) {
     s.v = lerp(s.v, s.spd, dt * 0.3);
     if (Math.hypot(s.x - player.x, s.z - player.z) > 2100) { scene.remove(s.g); foes.splice(foes.indexOf(s), 1); toast('商船が逃げ切った', 1.4); }
@@ -2979,9 +3199,10 @@ function enemyAI(s, dt) {
   if (subMode() && !s.sink) {
     const cands = [player];
     if (coop() && !foeShip.sink && foeShip.depth !== undefined) cands.push(foeShip);
+    if (decoy && decoy.t > 0 && player.depth < -3) cands.push(decoyT);
     let dist = 1e9, seen = false;
     for (const c of cands) {
-      const dd = Math.hypot(c.x - s.x, c.z - s.z), dp = (c.depth || 0) < -3, rr = !dp ? 1100 : (c.v || 0) > 4 ? 340 : 190;
+      const dd = Math.hypot(c.x - s.x, c.z - s.z), dp = (c.depth || 0) < -3, rr = (!dp ? 1100 : (c.v || 0) > 4 ? 340 : 190) * (c === player && player.silent && dp ? 0.5 : 1);
       if (dd < dist) dist = dd;
       if (dd < rr) seen = true;
     }
@@ -3017,7 +3238,8 @@ function enemyAI(s, dt) {
   if (coop() && !foeShip.sink && (player.sink || Math.hypot(foeShip.x - s.x, foeShip.z - s.z) < Math.hypot(player.x - s.x, player.z - s.z))) tg = foeShip;
   for (const a of allies) if (!a.sink && Math.hypot(a.x - s.x, a.z - s.z) < Math.hypot(tg.x - s.x, tg.z - s.z)) tg = a;
   s.tg = tg;
-  if ((tg === player ? player.sub && player.depth < -3 : tg === foeShip && foeShip.depth < -3) && (s.type === '駆逐艦' || s.type === '巡洋艦') && Math.hypot(tg.x - s.x, tg.z - s.z) < 340) {
+  if (subMode() && decoy && decoy.t > 0 && player.depth < -3 && Math.hypot(decoy.x - s.x, decoy.z - s.z) < 650) tg = decoyT;
+  if ((tg === player ? player.sub && player.depth < -3 : tg === decoyT || (tg === foeShip && foeShip.depth < -3)) && (s.type === '駆逐艦' || s.type === '巡洋艦') && Math.hypot(tg.x - s.x, tg.z - s.z) < 340) {
     s.dcT = (s.dcT ?? 2) - dt;
     if (s.dcT <= 0) {
       s.dcT = 6.5;
@@ -3335,7 +3557,7 @@ function netData(d, host) {
   } else if (d.t === 'shell') {
     const m = new THREE.Mesh(d.torpedo ? new THREE.CylinderGeometry(0.34, 0.34, 5.2, 10).rotateX(Math.PI / 2) : shellGeo, shellMat);
     m.position.set(d.x, d.y, d.z); scene.add(m);
-    shells.push({ m, vx: d.vx, vy: d.vy, vz: d.vz, dmg: d.dmg, torpedo: d.torpedo, ghost: !d.bad || (crew() && !host), own: false, sent: true, t: 0, tr: 0 });
+    shells.push({ m, vx: d.vx, vy: d.vy, vz: d.vz, dmg: d.dmg, torpedo: d.torpedo, td: d.td, ghost: !d.bad || (crew() && !host), own: false, sent: true, t: 0, tr: 0 });
     puff(d.x, d.y, d.z, 0, 2, 0, 0.8, 3, 9, 0xffcc88, 0.8, true);
     if (player) sfx('cannon', Math.hypot(d.x - player.x, d.z - player.z));
   } else if (d.t === 'charge') {
@@ -3378,7 +3600,7 @@ function applyFleet(d) {
   if (d.w !== wave) { wave = d.w; $('#wave').textContent = 'WAVE ' + wave; toast('WAVE ' + wave, 2); }
   score = d.score;
   const seen = new Set();
-  for (const [id, kind, x, z, h, v, hp, sink, ax, az, alr] of d.f) {
+  for (const [id, kind, x, z, h, v, hp, sink, ax, az, alr, dep] of d.f) {
     seen.add(id);
     let f = foes.find(e => e.id === id);
     if (!f) {
@@ -3387,7 +3609,7 @@ function applyFleet(d) {
       foes.push(f);
     }
     if (sink && !f.sink) { boom(f.x, f.g.position.y + 8, f.z, f.L * 0.12); toast(`${f.type}撃沈！`, 1.8); }
-    f.hp = hp; f.sink = sink; f.net = { x, z, h, v, ax, az }; f.alert = alr ? 1 : 0;
+    f.hp = hp; f.sink = sink; f.net = { x, z, h, v, ax, az }; f.alert = alr ? 1 : 0; if (f.subU) f.depth = dep || 0;
   }
   for (let i = foes.length - 1; i >= 0; i--) if (!seen.has(foes[i].id)) { scene.remove(foes[i].g); foes.splice(i, 1); }
   const seenA = new Set();
@@ -3409,7 +3631,7 @@ function netTick(dt) {
     if (q.sent || (!q.own && !(coop() && isHost))) continue;
     q.sent = true;
     const p = q.m.position;
-    netSend({ t: 'shell', bad: !q.own || netMode === 'duel', x: p.x, y: p.y, z: p.z, vx: q.vx, vy: q.vy, vz: q.vz, dmg: q.dmg, torpedo: !!q.torpedo });
+    netSend({ t: 'shell', td: q.td, bad: !q.own || netMode === 'duel', x: p.x, y: p.y, z: p.z, vx: q.vx, vy: q.vy, vz: q.vz, dmg: q.dmg, torpedo: !!q.torpedo });
   }
   netT -= dt;
   if (netT <= 0) {
@@ -3419,7 +3641,7 @@ function netTick(dt) {
   fleetT -= dt;
   if (coop() && isHost && fleetT <= 0) {
     fleetT = 0.1;
-    netSend({ t: 'fleet', w: wave, score, al: allies.map(a => [a.id, a.type.includes('巡') ? 'cr' : 'dd', a.x, a.z, a.h, a.v, a.hp, a.sink]), f: foes.map(f => [f.id, f.kind, f.x, f.z, f.h, f.v, f.hp, f.sink, (f.tg || player).x, (f.tg || player).z, f.alert > 0 ? 1 : 0]) });
+    netSend({ t: 'fleet', w: wave, score, al: allies.map(a => [a.id, a.type.includes('巡') ? 'cr' : 'dd', a.x, a.z, a.h, a.v, a.hp, a.sink]), f: foes.map(f => [f.id, f.kind, f.x, f.z, f.h, f.v, f.hp, f.sink, (f.tg || player).x, (f.tg || player).z, f.alert > 0 ? 1 : 0, f.depth || 0]) });
   }
 }
 $('#netHost').onclick = () => { netMode = 'duel'; netStart(true); };
@@ -3637,12 +3859,13 @@ function animate() {
     } else {
       const cp = Math.cos(aim.pitch);
       fwd = ray.set(Math.sin(aim.yaw) * cp, Math.sin(aim.pitch), Math.cos(aim.yaw) * cp);
-      const scope = player.sub && player.depth < -3;
-      const pivY = scope ? 0.4 : player.g.position.y + 16.5;
-      const camDist = scope ? 3 : zoom ? 11 : 52 + Math.max(0, player.L - 70) * 0.6;
-      camera.position.set(player.x-fwd.x*camDist,pivY+(scope?2.2:(zoom?0.5:6.5)+Math.max(0,player.L-70)*(zoom?0.08:0.24))-fwd.y*camDist,player.z-fwd.z*camDist);
+      const scope = false, under = player.sub && player.depth < -2;
+      const pivY = under ? player.g.position.y + 4 : player.g.position.y + 16.5;
+      const camDist = under ? (zoom ? 14 : 36) : zoom ? 11 : 52 + Math.max(0, player.L - 70) * 0.6;
+      camera.position.set(player.x-fwd.x*camDist,pivY+(under?3:(zoom?0.5:6.5)+Math.max(0,player.L-70)*(zoom?0.08:0.24))-fwd.y*camDist,player.z-fwd.z*camDist);
+      if (under) camera.position.y = Math.min(camera.position.y, -1.2);
       camera.lookAt(camera.position.x+fwd.x*120,camera.position.y+fwd.y*120,camera.position.z+fwd.z*120);
-      camera.fov=lerp(camera.fov,scope?26:zoom?22:58,0.2);
+      camera.fov=lerp(camera.fov,under?66:zoom?22:58,0.2);
     }
 
     if (shake > 0) {
@@ -3658,7 +3881,7 @@ function animate() {
     let best = 1e9, aimD = 0;
     const cy = Math.atan2(fwd.x, fwd.z), wrap = q => Math.atan2(Math.sin(q), Math.cos(q));
     if (!flightMode && fwd.y > -0.3 && fwd.y < 0.22) for (const f of foes) {
-      if (f.sink) continue;
+      if (f.sink || f.hid) continue;
       const dx = f.x - camera.position.x, dz = f.z - camera.position.z;
       const t = Math.hypot(f.x - player.x, f.z - player.z) / (UP.vel * 0.99);
       const lx2 = dx + (f.vx || 0) * t, lz2 = dz + (f.vz || 0) * t;
@@ -3728,7 +3951,7 @@ function animate() {
         radar.fill();
 
         for (const f of foes) {
-          if (f.sink) continue;
+          if (f.sink || f.hid) continue;
           const dx = f.x - player.x, dz = f.z - player.z;
           const c = Math.cos(player.h), s = Math.sin(player.h);
           const rx = -((dx * c - dz * s) / 950) * 112;
