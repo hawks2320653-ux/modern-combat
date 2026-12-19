@@ -2425,6 +2425,25 @@ function updMission(dt) {
     if (!mission.done && wave >= mission.goalWaves && foes.length === 0) missionWin('防衛成功！', `${mission.goalWaves}ウェーブを守り抜いた　スコア：${score}`, 1500 + 500 * mission.goalWaves);
   }
 }
+const LOAD_MIX = [[60, 30, 10], [40, 50, 30], [20, 40, 60]];
+const balFx = b => b < 0 ? [0.85, 0.8] : b > 0 ? [1.2, 1.2] : [1, 1];
+function loOf() { return ((save.lo ||= {})[selShip] ||= { b: 0, m: 1 }); }
+function loMark() {
+  const lo = loOf(), f = balFx(lo.b), mx = LOAD_MIX[lo.m];
+  $('#loName').textContent = `武装調整：${SHIPS[selShip].name}　威力×${f[0]}　装填×${f[1]}　弾薬 徹甲${mx[0]}/榴弾${mx[1]}/対空${mx[2]}`;
+  for (const b of document.querySelectorAll('[data-lb]')) b.style.outline = +b.dataset.lb === lo.b ? '2px solid #ffd36b' : '';
+  for (const b of document.querySelectorAll('[data-lm]')) b.style.outline = +b.dataset.lm === lo.m ? '2px solid #ffd36b' : '';
+}
+function applyLoadout() {
+  const lo = save.lo?.[selShip] ?? { b: 0, m: 1 }, f = balFx(lo.b);
+  player.dmg *= f[0]; player.rmax *= f[1];
+  LOAD_MIX[lo.m].forEach((v, i) => { AMMOCAP[i] = v; });
+  ammoLeft = [...AMMOCAP]; ammoUI();
+}
+function mkAllyShip(k, hpMul) {
+  const d = DEF[k];
+  return mkShip({ ...d, col: 0x5d7894, type: k === 'cr' ? '味方巡洋艦' : '味方駆逐艦', pts: 0, hp: Math.round(d.hp * hpMul), dmg: Math.round(d.dmg * 1.15) });
+}
 function cycleFleet() {
   if (coop() && !isHost) return toast('艦隊命令は部屋を作った人が出します', 1.4);
   fleetCmd = (fleetCmd + 1) % 3;
