@@ -1246,71 +1246,156 @@ function splash(x, z, s) {
   sfx('splash', Math.hypot(x - player.x, z - player.z));
 }
 
-let ac, nb, engG, engO;
+let ac, nb, engG, engO, ambienceBus, sfxBus, reverb, reverbSend, windGain, seaGain, seaLfo, masterDuck;
+function makeNoiseBuffer(seconds = 3) {
+  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * seconds), ac.sampleRate);
+  const d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) {
+    // Slightly correlated noise is less harsh than raw white noise.
+    last = last * 0.72 + (Math.random() * 2 - 1) * 0.28;
+    d[i] = last * 2.1;
+  }
+  return b;
+}
+function noiseVoice({ time, duration, cutoff = 900, type = 'lowpass', volume = 0.2, bus = sfxBus, q = 0.7, startAt = 0 }) {
+  const src = ac.createBufferSource(), filter = ac.createBiquadFilter(), gain = ac.createGain();
+  src.buffer = nb; src.loop = false;
+  filter.type = type; filter.frequency.setValueAtTime(cutoff, time); filter.Q.value = q;
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), time + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+  src.connect(filter); filter.connect(gain); gain.connect(bus);
+  src.start(time, startAt, duration);
+  return { src, filter, gain };
+}
 function initAudio() {
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       mg = ac.createGain(); mg.gain.value = save.vol ?? 0.8; mg.connect(ac.destination);
+      ambienceBus = ac.createGain(); ambienceBus.gain.value = 0.78; ambienceBus.connect(mg);
+      sfxBus = ac.createGain(); sfxBus.gain.value = 0.92; sfxBus.connect(mg);
+      masterDuck = ambienceBus.gain;
+
+      // A generated, long, dark impulse response gives the guns a distant sea-battle tail.
+      reverb = ac.createConvolver();
+      const irLength = Math.floor(ac.sampleRate * 3.2);
+      const ir = ac.createBuffer(2, irLength, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch);
+        for (let i = 0; i < irLength; i++) {
+          const t = i / irLength;
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.8) * (0.72 + 0.28 * Math.sin(i * 0.0007 + ch));
+        }
+      }
+      reverb.buffer = ir;
+      reverbSend = ac.createGain(); reverbSend.gain.value = 0.34;
+      reverb.connect(reverbSend); reverbSend.connect(sfxBus);
+
+      // Keep the existing music routing through the master volume control.
       const origConnect = AudioNode.prototype.connect;
       AudioNode.prototype.connect = function (d, ...r) { return origConnect.call(this, d === ac.destination ? mg : d, ...r); };
       setInterval(bgmTick, 2400);
-      nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-      const d = nb.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      const s = ac.createBufferSource();
-      s.buffer = nb; s.loop = true;
-      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 460;
-      const g = ac.createGain(); g.gain.value = 0.055;
-      s.connect(f); f.connect(g); g.connect(ac.destination);
-      s.start();
+      nb = makeNoiseBuffer(4);
 
-      engO = ac.createOscillator(); engO.type = 'sawtooth'; engO.frequency.value = 38;
-      engG = ac.createGain(); engG.gain.value = 0;
-      const ef = ac.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 150;
-      engO.connect(ef); ef.connect(engG); engG.connect(ac.destination);
-      engO.start();
+      // Wind: broad, soft air noise with a slow natural swell.
+      const wind = ac.createBufferSource(); wind.buffer = nb; wind.loop = true;
+      const windHP = ac.createBiquadFilter(); windHP.type = 'highpass'; windHP.frequency.value = 90;
+      const windLP = ac.createBiquadFilter(); windLP.type = 'lowpass'; windLP.frequency.value = 820;
+      windGain = ac.createGain(); windGain.gain.value = 0.10;
+      wind.connect(windHP); windHP.connect(windLP); windLP.connect(windGain); windGain.connect(ambienceBus); wind.start();
+
+      // Sea wash: two filtered noise layers, gently breathing rather than looping audibly.
+      const sea = ac.createBufferSource(); sea.buffer = nb; sea.loop = true;
+      const seaBP = ac.createBiquadFilter(); seaBP.type = 'bandpass'; seaBP.frequency.value = 430; seaBP.Q.value = 0.42;
+      seaGain = ac.createGain(); seaGain.gain.value = 0.075;
+      seaLfo = ac.createOscillator(); seaLfo.type = 'sine'; seaLfo.frequency.value = 0.075;
+      const seaDepth = ac.createGain(); seaDepth.gain.value = 0.025;
+      seaLfo.connect(seaDepth); seaDepth.connect(seaGain.gain);
+      sea.connect(seaBP); seaBP.connect(seaGain); seaGain.connect(ambienceBus); sea.start(); seaLfo.start();
+
+      // Low engine-room vibration, always present at a restrained idle level.
+      engO = ac.createOscillator(); engO.type = 'sawtooth'; engO.frequency.value = 36;
+      const engFilter = ac.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 118;
+      engG = ac.createGain(); engG.gain.value = 0.025;
+      engO.connect(engFilter); engFilter.connect(engG); engG.connect(ambienceBus); engO.start();
     }
     if (ac.state === 'suspended') ac.resume();
-  } catch (e) {}
+  } catch (e) { console.warn('Audio initialization failed:', e); }
 }
-
+function duckForCannon(time) {
+  if (!masterDuck || !ac) return;
+  const g = masterDuck.gain;
+  g.cancelScheduledValues(time);
+  g.setTargetAtTime(0.43, time, 0.035);
+  g.setTargetAtTime(0.78, time + 0.28, 0.48);
+}
 function sfx(k, dist = 0) {
-  if (!ac || !nb) return;
+  if (!ac || !nb || !sfxBus) return;
   try {
-    const v = 1 / (1 + dist * 0.0038);
-    const t = ac.currentTime;
-    const s = ac.createBufferSource();
-    const f = ac.createBiquadFilter();
-    const g = ac.createGain();
-    s.buffer = nb;
-    f.type = k === 'splash' ? 'highpass' : 'lowpass';
-    f.frequency.value = k === 'splash' ? 1450 : k === 'big' ? 240 : 400;
-    const L = k === 'big' ? 1.5 : k === 'cannon' ? 0.95 : k === 'mid' ? 0.72 : 0.4;
-    g.gain.setValueAtTime((k === 'splash' ? 0.2 : 0.92) * v, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + L);
-    s.connect(f); f.connect(g); g.connect(ac.destination);
-    s.start(t, Math.random(), L);
+    const distance = Math.max(0, Number.isFinite(dist) ? dist : 0);
+    // Sound travels roughly 343 game-units per second; distant sounds arrive later and darker.
+    const delay = Math.min(2.35, distance / 343);
+    const t = ac.currentTime + delay;
+    const attenuation = 1 / (1 + distance * 0.0021);
+    const cutoff = Math.max(260, 12500 / (1 + distance * 0.008));
+    const dry = ac.createGain(); dry.gain.value = attenuation;
+    tail.connect(dry); dry.connect(sfxBus);
 
-    if (k === 'cannon' || k === 'big') {
-      const o = ac.createOscillator(), og = ac.createGain();
-      o.frequency.setValueAtTime(92, t);
-      o.frequency.exponentialRampToValueAtTime(26, t + 0.55);
-      og.gain.setValueAtTime(0.85 * v, t);
-      og.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
-      o.connect(og); og.connect(ac.destination);
-      o.start(t); o.stop(t + 0.7);
-    } else if (k === 'telegraph') {
-      const o = ac.createOscillator(), og = ac.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(1320, t);
-      o.frequency.exponentialRampToValueAtTime(880, t + 0.11);
-      og.gain.setValueAtTime(0.22, t);
-      og.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      o.connect(og); og.connect(ac.destination);
-      o.start(t); o.stop(t + 0.15);
+    if (k === 'cannon') {
+      duckForCannon(t);
+      // 1) hard mechanical/cracking attack.
+      const attack = noiseVoice({ time: t, duration: 0.16, cutoff: Math.min(6200, cutoff * 1.8), type: 'bandpass', volume: 0.48 * attenuation, q: 0.55, bus: dry });
+      // 2) layered pressure wave and low-frequency body.
+      const body = noiseVoice({ time: t + 0.018, duration: 1.15, cutoff: Math.min(310, cutoff), type: 'lowpass', volume: 0.95 * attenuation, bus: dry });
+      const sub = ac.createOscillator(), subGain = ac.createGain();
+      sub.type = 'sine'; sub.frequency.setValueAtTime(74, t); sub.frequency.exponentialRampToValueAtTime(25, t + 0.82);
+      subGain.gain.setValueAtTime(0.92 * attenuation, t); subGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+      sub.connect(subGain); subGain.connect(dry); sub.start(t); sub.stop(t + 1.4);
+      // 3) long, dark reflection over open water.
+      const echo = noiseVoice({ time: t + 0.11, duration: 2.25, cutoff: Math.min(520, cutoff), type: 'lowpass', volume: 0.25 * attenuation, bus: reverb });
+      const lowEcho = ac.createOscillator(), eg = ac.createGain(), ef = ac.createBiquadFilter();
+      lowEcho.type = 'sine'; lowEcho.frequency.setValueAtTime(46, t + 0.12); lowEcho.frequency.exponentialRampToValueAtTime(29, t + 2.0);
+      ef.type = 'lowpass'; ef.frequency.value = Math.min(190, cutoff);
+      eg.gain.setValueAtTime(0.19 * attenuation, t + 0.12); eg.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+      lowEcho.connect(ef); ef.connect(eg); eg.connect(reverb); lowEcho.start(t + 0.12); lowEcho.stop(t + 2.25);
+      return;
     }
-  } catch (e) {}
+    if (k === 'splash') {
+      const thump = noiseVoice({ time: t, duration: 0.9, cutoff: Math.min(360, cutoff), type: 'lowpass', volume: 0.78 * attenuation, bus: dry });
+      const water = noiseVoice({ time: t + 0.22, duration: 1.45, cutoff: Math.min(4200, cutoff * 1.35), type: 'lowpass', volume: 0.38 * attenuation, bus: dry });
+      const spray = noiseVoice({ time: t + 0.38, duration: 0.85, cutoff: Math.min(7600, cutoff * 1.8), type: 'highpass', volume: 0.13 * attenuation, q: 0.45, bus: dry });
+      return;
+    }
+    if (k === 'armor') {
+      const crack = noiseVoice({ time: t, duration: 0.22, cutoff: Math.min(7600, cutoff * 1.8), type: 'highpass', volume: 0.42 * attenuation, q: 0.8, bus: dry });
+      const clang = ac.createOscillator(), cg = ac.createGain(), cf = ac.createBiquadFilter();
+      clang.type = 'triangle'; clang.frequency.setValueAtTime(1450, t + 0.015); clang.frequency.exponentialRampToValueAtTime(520, t + 0.72);
+      cf.type = 'bandpass'; cf.frequency.value = Math.min(2600, cutoff * 1.5); cf.Q.value = 5;
+      cg.gain.setValueAtTime(0.25 * attenuation, t + 0.015); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.78);
+      clang.connect(cf); cf.connect(cg); cg.connect(reverb); clang.start(t + 0.015); clang.stop(t + 0.8);
+      const inner = noiseVoice({ time: t + 0.04, duration: 0.82, cutoff: Math.min(420, cutoff), type: 'lowpass', volume: 0.52 * attenuation, bus: dry });
+      return;
+    }
+    if (k === 'big' || k === 'mid') {
+      const scale = k === 'big' ? 1 : 0.68;
+      const blast = noiseVoice({ time: t, duration: k === 'big' ? 1.8 : 1.15, cutoff: Math.min(k === 'big' ? 390 : 560, cutoff), type: 'lowpass', volume: 0.92 * scale * attenuation, bus: dry });
+      const snap = noiseVoice({ time: t + 0.012, duration: 0.19, cutoff: Math.min(5200, cutoff * 1.7), type: 'bandpass', volume: 0.3 * scale * attenuation, bus: dry });
+      const sub = ac.createOscillator(), sg = ac.createGain();
+      sub.type = 'sine'; sub.frequency.setValueAtTime(k === 'big' ? 58 : 72, t); sub.frequency.exponentialRampToValueAtTime(24, t + 1.1);
+      sg.gain.setValueAtTime(0.72 * scale * attenuation, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+      sub.connect(sg); sg.connect(dry); sub.start(t); sub.stop(t + 1.4);
+      const tailNoise = noiseVoice({ time: t + 0.12, duration: 2.1, cutoff: Math.min(480, cutoff), type: 'lowpass', volume: 0.22 * scale * attenuation, bus: reverb });
+      return;
+    }
+    if (k === 'telegraph') {
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'triangle';
+      o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.13);
+      og.gain.setValueAtTime(0.13, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(og); og.connect(sfxBus); o.start(t); o.stop(t + 0.17);
+    }
+  } catch (e) { console.warn('SFX error:', e); }
 }
 
 // ---- Ships
@@ -2786,6 +2871,7 @@ function updShellsRaw(dt) {
       if (!sh || sh.sink) continue;
       const contact = s.torpedo ? inTorpedoHitbox(sh, p) : inShip(sh, p);
       if (contact) {
+        if (!s.torpedo) sfx('armor', Math.hypot(p.x - player.x, p.z - player.z));
         dmgShip(sh, s.dmg, p.x, p.y, p.z);
         if (s.torpedo) {
           splash(p.x, p.z, 13);
