@@ -824,10 +824,11 @@ const seaMat = new THREE.ShaderMaterial({
       float fade = clamp(1.0 - dist / 1400.0, 0.08, 1.0);
       vec2 uv1 = xz * 0.24 + vec2(uTime * 0.28, -uTime * 0.19);
       vec2 uv2 = xz * 0.82 + vec2(-uTime * 0.34, uTime * 0.41);
-      float e = 0.16;
-      float h0 = fbmDetail(uv1) * 0.65 + fbmDetail(uv2) * 0.35;
-      float hx = fbmDetail(uv1 + vec2(e, 0.0)) * 0.65 + fbmDetail(uv2 + vec2(e, 0.0)) * 0.35;
-      float hz = fbmDetail(uv1 + vec2(0.0, e)) * 0.65 + fbmDetail(uv2 + vec2(0.0, e)) * 0.35;
+      vec2 uv3 = xz * 1.75 + vec2(uTime * 0.72, -uTime * 0.58);
+      float e = 0.10;
+      float h0 = fbmDetail(uv1) * 0.48 + fbmDetail(uv2) * 0.34 + fbmDetail(uv3) * 0.18;
+      float hx = fbmDetail(uv1 + vec2(e, 0.0)) * 0.48 + fbmDetail(uv2 + vec2(e, 0.0)) * 0.34 + fbmDetail(uv3 + vec2(e, 0.0)) * 0.18;
+      float hz = fbmDetail(uv1 + vec2(0.0, e)) * 0.48 + fbmDetail(uv2 + vec2(0.0, e)) * 0.34 + fbmDetail(uv3 + vec2(0.0, e)) * 0.18;
       vec2 g = (vec2(hx - h0, hz - h0) / e) * (0.28 * fade);
       return normalize(vec3(-g.x, 1.0, -g.y));
     }
@@ -862,7 +863,7 @@ const seaMat = new THREE.ShaderMaterial({
       col += uSunColor * (specTight + specBroad);
 
       float foamNoise = fbmDetail(vWorldPos.xz * 0.38 + vec2(uTime * 0.15));
-      float crestFoam = smoothstep(0.56, 0.92, vCrest + (foamNoise - 0.5) * 0.48);
+      float crestFoam = smoothstep(0.50, 0.88, vCrest + (foamNoise - 0.5) * 0.58);
 
       vec2 rel = vWorldPos.xz - uShipPos.xz;
       vec2 fwd = normalize(uShipDir + vec2(1e-5));
@@ -881,7 +882,8 @@ const seaMat = new THREE.ShaderMaterial({
         float vArm = smoothstep(4.2, 0.0, edgeBand) * smoothstep(-halfL * 3.2, halfL * 0.8, zLocal);
         float sternWash = smoothstep(halfW * 0.95, 0.0, xLocal) * smoothstep(-halfL * 3.4, -halfL * 0.75, zLocal) * smoothstep(halfL * 0.2, -halfL * 0.9, zLocal);
         float wakeTex = fbmDetail(vWorldPos.xz * 0.55 - fwd * uTime * 3.2);
-        hullFoam = clamp((vArm * 0.85 + sternWash * 1.15) * (0.45 + wakeTex * 0.85) * speedFactor, 0.0, 1.0);
+        float bowImpact = smoothstep(halfL - 2.0, halfL + 5.0, zLocal) * (1.0 - smoothstep(halfW * 0.55, halfW * 1.45, xLocal));
+        hullFoam = clamp((vArm * 0.92 + sternWash * 1.25 + bowImpact * 0.42) * (0.42 + wakeTex * 0.9) * speedFactor, 0.0, 1.0);
       }
 
       float totalFoam = clamp(crestFoam * 0.72 + hullFoam * 0.92, 0.0, 1.0);
@@ -998,6 +1000,16 @@ function makeHullTextures(hexColor, style = 'standard') {
     rtx.fillRect(sx, sy, rnd(2, 5), len * 0.8);
   }
 
+  // Fine salt abrasion, chipped paint and uneven oxidation across the steel skin.
+  for (let i = 0; i < 1700; i++) {
+    const x = Math.random() * w, y = Math.random() * h;
+    const ww = rnd(1, 5), hh = rnd(1, 3);
+    ctx.fillStyle = Math.random() > 0.55 ? 'rgba(205,198,180,0.10)' : 'rgba(22,28,32,0.12)';
+    ctx.fillRect(x, y, ww, hh);
+    btx.fillStyle = Math.random() > 0.5 ? 'rgba(190,190,190,0.22)' : 'rgba(48,48,48,0.24)';
+    btx.fillRect(x, y, ww, hh);
+  }
+
   const map = new THREE.CanvasTexture(colC);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(3, 2);
@@ -1027,7 +1039,7 @@ const deckTextures = (() => {
   rc.width = w; rc.height = h;
   const rtx = rc.getContext('2d');
 
-  ctx.fillStyle = '#8b7355';
+  ctx.fillStyle = '#766c5d';
   ctx.fillRect(0, 0, w, h);
   btx.fillStyle = '#808080';
   btx.fillRect(0, 0, w, h);
@@ -1037,9 +1049,9 @@ const deckTextures = (() => {
   const plankW = 16;
   for (let x = 0; x < w; x += plankW) {
     const shade = rnd(-14, 14);
-    ctx.fillStyle = `rgb(${142 + shade},${118 + shade},${88 + shade})`;
+    ctx.fillStyle = `rgb(${121 + shade},${111 + shade},${94 + shade})`;
     ctx.fillRect(x, 0, plankW - 1, h);
-    ctx.fillStyle = 'rgba(28,24,20,0.55)';
+    ctx.fillStyle = 'rgba(24,25,25,0.62)';
     ctx.fillRect(x + plankW - 1, 0, 1.5, h);
     btx.fillStyle = '#484848';
     btx.fillRect(x + plankW - 1, 0, 2, h);
@@ -1256,21 +1268,24 @@ function getHullMat(hex, style = 'standard') {
   if (!hullMatCache.has(key)) {
     const tex = makeHullTextures(hex, style);
     hullMatCache.set(key, new THREE.MeshPhysicalMaterial({
-      map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.19,
-      roughnessMap: tex.roughnessMap, roughness: 0.68,
-      metalness: 0.28, envMapIntensity: 1.28,
-      clearcoat: 0.32, clearcoatRoughness: 0.48
+      map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.24,
+      roughnessMap: tex.roughnessMap, roughness: 0.82,
+      metalness: 0.34, envMapIntensity: 0.82,
+      clearcoat: 0.08, clearcoatRoughness: 0.72
     }));
   }
   return hullMatCache.get(key);
 }
 
-const mDeck = new THREE.MeshStandardMaterial({ map: deckTextures.map, bumpMap: deckTextures.bumpMap, bumpScale: 0.13, roughnessMap: deckTextures.roughnessMap, roughness: 0.9, metalness: 0.025, envMapIntensity: 0.72 });
-const mSteelDeck = new THREE.MeshStandardMaterial({ color: 0x48515a, bumpMap: deckTextures.bumpMap, bumpScale: 0.075, roughness: 0.7, metalness: 0.34, envMapIntensity: 1.05 });
-const mSt = new THREE.MeshPhysicalMaterial({ color: 0x8d969f, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.35, clearcoat: 0.12, clearcoatRoughness: 0.3 });
-const mRedHull = new THREE.MeshPhysicalMaterial({ color: 0x6b201c, roughness: 0.66, metalness: 0.24, clearcoat: 0.28, clearcoatRoughness: 0.5 });
+const mDeck = new THREE.MeshPhysicalMaterial({ map: deckTextures.map, bumpMap: deckTextures.bumpMap, bumpScale: 0.19, roughnessMap: deckTextures.roughnessMap, roughness: 0.96, metalness: 0.015, envMapIntensity: 0.48, clearcoat: 0.015, clearcoatRoughness: 0.92 });
+const mSteelDeck = new THREE.MeshPhysicalMaterial({ color: 0x414a52, bumpMap: deckTextures.bumpMap, bumpScale: 0.11, roughness: 0.86, metalness: 0.24, envMapIntensity: 0.72, clearcoat: 0.035, clearcoatRoughness: 0.8 });
+const mSt = new THREE.MeshPhysicalMaterial({ color: 0x626d76, roughness: 0.72, metalness: 0.58, envMapIntensity: 0.92, clearcoat: 0.04, clearcoatRoughness: 0.78 });
+const mRedHull = new THREE.MeshPhysicalMaterial({ color: 0x54231f, roughness: 0.84, metalness: 0.18, clearcoat: 0.04, clearcoatRoughness: 0.86 });
 const mBlastBag = new THREE.MeshStandardMaterial({ color: 0xc2b9a7, roughness: 0.9, metalness: 0.02 });
-const mRail = new THREE.MeshStandardMaterial({ color: 0x1e252c, roughness: 0.5, metalness: 0.7 });
+const mRail = new THREE.MeshStandardMaterial({ color: 0x252d33, roughness: 0.78, metalness: 0.42 });
+const mWeatherRust = new THREE.MeshStandardMaterial({ color: 0x59372a, roughness: 0.98, metalness: 0.02 });
+const mWeatherDark = new THREE.MeshStandardMaterial({ color: 0x171d22, roughness: 0.94, metalness: 0.12 });
+const mRubber = new THREE.MeshStandardMaterial({ color: 0x171a1c, roughness: 1.0, metalness: 0.0 });
 const mGl = new THREE.MeshPhysicalMaterial({ color: 0x091926, roughness: 0.16, metalness: 0.82, envMapIntensity: 1.7, clearcoat: 0.65, clearcoatRoughness: 0.12 });
 const mBk = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.92 });
 
@@ -1314,6 +1329,9 @@ function mkTurret(r, n = 2, hullMat) {
       mBk
     );
     bGrp.add(c);
+    const bore = new THREE.Mesh(new THREE.CircleGeometry(r * br * 0.66, 10), mRubber);
+    bore.position.z = barrelLen + 0.012;
+    bGrp.add(bore);
 
     const collar = new THREE.Mesh(
       new THREE.CylinderGeometry(r * br * 1.08, r * br * 1.08, r * 0.22, 10).rotateX(Math.PI / 2).translate(0, 0, barrelLen),
@@ -1648,7 +1666,7 @@ function mkShip(o) {
   const dy = H * 0.45 + 0.45;
 
   if (o.cls === 'carrier') {
-    const flightDeck = new THREE.Mesh(new THREE.BoxGeometry(W * 1.18, 1.7, L * 0.94), new THREE.MeshStandardMaterial({ color: 0x343d43, metalness: 0.42, roughness: 0.76 }));
+    const flightDeck = new THREE.Mesh(new THREE.BoxGeometry(W * 1.18, 1.7, L * 0.94), new THREE.MeshPhysicalMaterial({ color: 0x343d43, metalness: 0.26, roughness: 0.91, envMapIntensity: 0.72, clearcoat: 0.025, clearcoatRoughness: 0.9 }));
     flightDeck.position.set(0, dy + H * 0.55, -L * 0.015); g.add(flightDeck);
     const island = new THREE.Group(); island.position.set(W * 0.34, dy + H * 0.9, -L * 0.18);
     const islandBase = new THREE.Mesh(new THREE.BoxGeometry(W * 0.22, H * 1.55, L * 0.17), hullMat); islandBase.position.y = H * 0.72; island.add(islandBase);
@@ -1761,6 +1779,147 @@ function mkShip(o) {
       }
       g.add(aa);
     }
+  }
+
+  // Universal cinematic scale-detail pass: applied to every surface ship/class.
+  // Submarines keep their low-profile silhouette.
+  if (!o.sub) {
+  const addRod = (a, b, radius, material, radial = 5) => {
+    const av = new THREE.Vector3(a[0], a[1], a[2]);
+    const bv = new THREE.Vector3(b[0], b[1], b[2]);
+    const delta = new THREE.Vector3().subVectors(bv, av);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), radial), material);
+    mesh.position.copy(av).add(bv).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+    g.add(mesh);
+    return mesh;
+  };
+  const deckY = o.cls === 'carrier' ? dy + H * 0.55 + 0.88 : dy + 0.10;
+  const railX = o.cls === 'carrier' ? W * 0.565 : W * 0.455;
+  const railZ0 = -L * 0.43, railZ1 = L * 0.43;
+  const railCount = Math.max(10, Math.min(22, Math.round(L / 9)));
+  const railVerts = [];
+  for (const side of [-1, 1]) {
+    const x = side * railX;
+    const topY = deckY + Math.max(0.82, H * 0.105);
+    for (let i = 0; i <= railCount; i++) {
+      const z = lerp(railZ0, railZ1, i / railCount);
+      railVerts.push(x, deckY, z, x, topY, z);
+      if (i < railCount) {
+        const zn = lerp(railZ0, railZ1, (i + 1) / railCount);
+        railVerts.push(x, topY, z, x, topY, zn);
+        railVerts.push(x, deckY + 0.42, z, x, deckY + 0.42, zn);
+      }
+    }
+  }
+  const railGeo = new THREE.BufferGeometry();
+  railGeo.setAttribute('position', new THREE.Float32BufferAttribute(railVerts, 3));
+  g.add(new THREE.LineSegments(railGeo, new THREE.LineBasicMaterial({ color: 0x252d33 })));
+
+  // Portholes and rust trails are instanced to preserve detail without hundreds of draw calls.
+  const portholeGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.055, 10);
+  const portholeCount = Math.max(8, Math.min(24, Math.round(L / 7.8)));
+  const ports = new THREE.InstancedMesh(portholeGeo, mWeatherDark, portholeCount * 2);
+  const rustGeo = new THREE.BoxGeometry(0.035, 1, 0.075);
+  const rustMarks = new THREE.InstancedMesh(rustGeo, mWeatherRust, Math.ceil(portholeCount / 2) * 2);
+  const detailDummy = new THREE.Object3D();
+  let portIndex = 0, rustIndex = 0;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < portholeCount; i++) {
+      const z = lerp(-L * 0.34, L * 0.34, (i + 0.5) / portholeCount);
+      detailDummy.position.set(side * W * 0.472, H * 0.12, z);
+      detailDummy.rotation.set(0, 0, Math.PI / 2);
+      detailDummy.scale.set(1, 1, 1);
+      detailDummy.updateMatrix();
+      ports.setMatrixAt(portIndex++, detailDummy.matrix);
+      if (i % 2 === 0) {
+        detailDummy.position.set(side * W * 0.478, H * 0.025, z + 0.11);
+        detailDummy.rotation.set(0, 0, 0);
+        detailDummy.scale.set(1, H * (0.12 + (i % 4) * 0.025), 1);
+        detailDummy.updateMatrix();
+        rustMarks.setMatrixAt(rustIndex++, detailDummy.matrix);
+      }
+    }
+  }
+  ports.count = portIndex;
+  rustMarks.count = rustIndex;
+  ports.instanceMatrix.needsUpdate = true;
+  rustMarks.instanceMatrix.needsUpdate = true;
+  g.add(ports, rustMarks);
+
+  // Mooring bollards, cable fairleads and deck cleats near bow/stern.
+  for (const zSign of [-1, 1]) {
+    for (const side of [-1, 1]) {
+      const z = zSign * L * 0.405;
+      const x = side * W * 0.34;
+      const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 0.72, 8), mSt);
+      bollard.position.set(x, deckY + 0.34, z);
+      g.add(bollard);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.10, 8), mBk);
+      cap.position.set(x, deckY + 0.72, z);
+      g.add(cap);
+      const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.18), mRail);
+      cleat.position.set(x - side * 0.55, deckY + 0.08, z - zSign * 1.1);
+      g.add(cleat);
+    }
+  }
+
+  // Vertical ladders on both sides of the main bridge, with individual rungs.
+  for (const side of [-1, 1]) {
+    const lx = side * W * 0.245;
+    const lz = L * 0.055;
+    const y0 = deckY + 0.18, y1 = dy + H * 1.38;
+    for (const dx of [-0.22, 0.22]) addRod([lx + dx, y0, lz], [lx + dx, y1, lz], 0.045, mRail, 5);
+    const rungCount = 8;
+    for (let r = 0; r < rungCount; r++) {
+      const y = lerp(y0 + 0.12, y1 - 0.08, r / (rungCount - 1));
+      addRod([lx - 0.22, y, lz], [lx + 0.22, y, lz], 0.035, mSt, 5);
+    }
+  }
+
+  // Fine antenna stays and signal wires, scaled to each vessel.
+  const mastTop = dy + H * (o.cls === 'dread' ? 2.7 : 3.8);
+  for (const side of [-1, 1]) {
+    addRod([0, mastTop, -L * 0.025], [side * W * 0.38, dy + H * 0.65, -L * 0.34], 0.018, mWeatherDark, 4);
+    addRod([0, mastTop * 0.92, -L * 0.025], [side * W * 0.4, dy + H * 0.72, L * 0.28], 0.014, mRail, 4);
+  }
+
+  // Funnel-cap soot bands and subtle deck grime around machinery footprints.
+  const funnelZs = o.cls === 'carrier' ? []
+    : o.cls === 'kgv' || o.cls === 'montana' ? [-L * 0.11, -L * 0.20]
+    : o.cls === 'dd' ? [-L * 0.08, -L * 0.19] : [-L * 0.16];
+  for (const fz of funnelZs) {
+    const soot = new THREE.Mesh(new THREE.CylinderGeometry(W * 0.105, W * 0.12, 0.24, 12), mWeatherDark);
+    soot.position.set(0, dy + H * 1.55, fz);
+    g.add(soot);
+    const grime = new THREE.Mesh(new THREE.CircleGeometry(Math.max(1.0, W * 0.12), 14), mWeatherDark);
+    grime.rotation.x = -Math.PI / 2;
+    grime.position.set(0, deckY + 0.025, fz);
+    grime.scale.set(1.0, 1.8, 1);
+    g.add(grime);
+  }
+
+  // Small raised deck hatches and tie-down points create readable scale cues.
+  const hatchMat = new THREE.MeshStandardMaterial({ color: 0x343b40, roughness: 0.9, metalness: 0.18 });
+  const hatchCount = Math.max(5, Math.min(11, Math.round(L / 17)));
+  const hatchMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(W * 0.12, 0.09, Math.max(1.0, L * 0.018)), hatchMat, hatchCount);
+  const tieMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.09, 6), mSt, hatchCount * 2);
+  for (let i = 0; i < hatchCount; i++) {
+    const z = lerp(-L * 0.32, L * 0.30, i / Math.max(1, hatchCount - 1));
+    detailDummy.position.set((i % 2 ? 1 : -1) * W * 0.19, deckY + 0.08, z);
+    detailDummy.rotation.set(0, 0, 0);
+    detailDummy.scale.set(1, 1, 1);
+    detailDummy.updateMatrix();
+    hatchMesh.setMatrixAt(i, detailDummy.matrix);
+    for (let j = 0; j < 2; j++) {
+      detailDummy.position.set((j ? 1 : -1) * W * 0.40, deckY + 0.07, z);
+      detailDummy.updateMatrix();
+      tieMesh.setMatrixAt(i * 2 + j, detailDummy.matrix);
+    }
+  }
+  hatchMesh.instanceMatrix.needsUpdate = true;
+  tieMesh.instanceMatrix.needsUpdate = true;
+  g.add(hatchMesh, tieMesh);
   }
 
   const radarDish = o.cls === 'carrier' ? null : buildSuperstructure(g, L, W, H, dy, hullMat, o);
