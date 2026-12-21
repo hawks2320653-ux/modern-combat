@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#09161f">
-<title>WORLD'S SEA WAR 完全版</title>
+<title>WORLD'S SEA WAR 完全版 — 修正版</title>
 <style>
 *{box-sizing:border-box}
 html,body{
@@ -467,6 +467,7 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
 })();
 </script>
 <script type="module">
+
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -481,6 +482,20 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 const isTouch = matchMedia('(pointer:coarse)').matches;
 const rnd = (a, b) => a + Math.random() * (b - a);
+let lastRuntimeError = '';
+function reportRuntimeError(error) {
+  const message = error?.message || String(error || '不明なエラー');
+  if (message === lastRuntimeError) return;
+  lastRuntimeError = message;
+  let box = document.getElementById('errbox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'errbox';
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:rgba(90,12,12,.94);color:#ffd0d0;font:12px/1.5 system-ui;padding:10px;border-radius:8px;pointer-events:none;max-height:25vh;overflow:auto';
+    document.body.appendChild(box);
+  }
+  box.textContent = 'ゲーム内エラー: ' + message + ' — 開発者にこの表示を伝えてください';
+}
+addEventListener('unhandledrejection', e => reportRuntimeError(e.reason));
 
 // ---- Renderer & Post-Processing (safe fallback to direct render)
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
@@ -2764,7 +2779,8 @@ const MAPS = [
   ['北極海', [[-380, -220, 140], [160, -300, 170], [420, 120, 150], [-140, 260, 160], [-480, 360, 120], [330, 520, 130], [40, -20, 90], [-520, -20, 110], [600, -300, 120], [-300, 650, 140]], 'ice']
 ];
 function buildMap(i) {
-  while (islGroup.children.length) { const c = islGroup.children.pop(); c.geometry.dispose(); }
+  i = clamp(Number.isFinite(+i) ? Math.floor(+i) : 1, 0, MAPS.length - 1);
+  while (islGroup.children.length) { const c = islGroup.children[islGroup.children.length - 1]; islGroup.remove(c); c.geometry?.dispose?.(); }
   isl.length = 0;
   for (const [x, z, r] of MAPS[i][1]) {
     const ice = MAPS[i][2] === 'ice', g = new THREE.IcosahedronGeometry(r, 3), a = g.attributes.position, col = [], v = new THREE.Vector3();
@@ -2866,7 +2882,7 @@ function setupSaveBox() {
     try {
       const d = saveDecode(ta.value);
       if (typeof d !== 'object' || d === null) throw new Error('中身が正しくありません');
-      Object.assign(save, d); store(); msg('読み込みました。再読み込みします…');
+      Object.assign(save, d); sanitizeSave(); store(); msg('読み込みました。再読み込みします…');
       setTimeout(() => location.reload(), 700);
     } catch (e) { msg('読み込めません：' + e.message); }
   };
@@ -3114,7 +3130,7 @@ function setupOpts() {
     const r = [1, Math.min(devicePixelRatio, 1.5), Math.min(devicePixelRatio, 2)][save.q];
     renderer.setPixelRatio(r); composer?.setPixelRatio?.(r); dispatchEvent(new Event('resize'));
   };
-  for (const b of document.querySelectorAll('[data-d],[data-q],[data-m],[data-ms]')) b.onclick = () => { if (b.dataset.ms) save.ms = +b.dataset.ms; else if (b.dataset.d) save.diff = +b.dataset.d; else if (b.dataset.m) save.map = +b.dataset.m; else save.q = +b.dataset.q; store(); mark(); };
+  for (const b of document.querySelectorAll('[data-d],[data-q],[data-m],[data-ms]')) b.onclick = () => { if (b.dataset.ms !== undefined) save.ms = +b.dataset.ms; else if (b.dataset.d !== undefined) save.diff = +b.dataset.d; else if (b.dataset.m !== undefined) save.map = +b.dataset.m; else if (b.dataset.q !== undefined) save.q = +b.dataset.q; store(); mark(); };
   $('#dc').onclick = repair;
   for (const b of document.querySelectorAll('[data-st]')) b.onclick = () => { setCur(clamp(getCur() + +b.dataset.st, 0, getUnl())); store(); stageUI(); };
   for (const b of document.querySelectorAll('[data-lb],[data-lm]')) b.onclick = () => { const lo = loOf(); if (b.dataset.lb !== undefined) lo.b = +b.dataset.lb; else lo.m = +b.dataset.lm; store(); loMark(); };
@@ -3131,6 +3147,19 @@ let warnT = 0, ammo = 0, hitAmmo = null, cine = null, cineOn = false, cineAt = -
 const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, musashi: 6500, uboat: 0, i400: 4200, type21: 2600, seijaku: 8000, montana: 5000 };
 let save = { pt: 0, own: [], gun: 0, armor: 0, diff: 1, q: 1, map: 1 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}')); } catch (e) {}
+function sanitizeSave() {
+  if (!Number.isFinite(+save.pt) || +save.pt < 0) save.pt = 0; else save.pt = Math.floor(+save.pt);
+  if (!Array.isArray(save.own)) save.own = [];
+  if (!Number.isFinite(+save.gun)) save.gun = 0; else save.gun = clamp(Math.floor(+save.gun), 0, 5);
+  if (!Number.isFinite(+save.armor)) save.armor = 0; else save.armor = clamp(Math.floor(+save.armor), 0, 5);
+  if (![0,1,2].includes(+save.diff)) save.diff = 1; else save.diff = +save.diff;
+  if (![0,1,2].includes(+save.q)) save.q = 1; else save.q = +save.q;
+  if (![0,1,2,3].includes(+save.map)) save.map = 1; else save.map = +save.map;
+  if (![0,1,2,3,4].includes(+save.ms)) save.ms = 0; else save.ms = +save.ms;
+  if (!['fleet','sub'].includes(save.mode)) save.mode = 'fleet';
+  save.own = [...new Set(save.own.filter(k => Object.prototype.hasOwnProperty.call(COST, k)))];
+}
+sanitizeSave();
 const store = () => { try { localStorage.setItem('irontide', JSON.stringify(save)); } catch (e) {} };
 const cost = k => save.own.includes(k) ? 0 : COST[k] ?? 1500;
 function shopUI() {
@@ -3225,7 +3254,6 @@ function setupPause() {
     if (document.pointerLockElement) lockWas = true;
     else if (lockWas) { lockWas = false; setPause(true); }
   });
-  $('#play').addEventListener('click', () => { applyLoadout(); startMission(); if (player.sub) { toast('潜水艦戦：Nで深く潜り、静かに敵潜水艦を探して魚雷で沈めよう', 5); if (!mission.st) showCaption('静かに、深く。\n先に見つけたほうが、勝つ。'); } if (subMode() ? !save.stut : !save.tut) showTut(true); });
 }
 function cycleAmmo() { ammo = (ammo + 1) % 3; ammoUI(); }
 const spot = new THREE.SpotLight(0xdfeaff, 0, 900, 0.16, 0.5, 0);
@@ -3677,10 +3705,18 @@ function enemyAI(s, dt) {
 
 // ---- Input, Telegraph & Rudder Controls
 $('#play').onclick = () => {
+  if (started) return;
   $('#start').style.display = 'none';
   started = true;
   initAudio();
+  applyLoadout();
   nextWave();
+  startMission();
+  if (player.sub) {
+    toast('潜水艦戦：Nで深く潜り、静かに敵潜水艦を探して魚雷で沈めよう', 5);
+    if (!mission.st) showCaption('静かに、深く。\n先に見つけたほうが、勝つ。');
+  }
+  if (subMode() ? !save.stut : !save.tut) showTut(true);
   if (!isTouch) {
     try { renderer.domElement.requestPointerLock?.(); } catch (e) {}
   }
@@ -4390,6 +4426,7 @@ function animate() {
     }
   } catch (err) {
     console.error(err);
+    reportRuntimeError(err);
   }
 }
 
@@ -4412,6 +4449,7 @@ addEventListener('resize', () => {
 });
 setupExtras();
 if (cost(selShip)) selShip = 'nagato';
+
 </script>
 </body>
 </html>
