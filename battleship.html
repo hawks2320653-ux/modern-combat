@@ -275,6 +275,20 @@ details.sec>summary::after{content:'＋';float:right;opacity:.7}
 details.sec[open]>summary::after{content:'－'}
 .sbody{padding:0 14px 12px}
 .playbar{position:sticky;bottom:0;padding:12px 0 6px;margin-top:6px;background:linear-gradient(rgba(8,20,30,0),rgba(8,20,30,.97) 38%);z-index:2}
+#subbtns,#subhud,#depthGauge{display:none}
+body.submode #subbtns{display:grid;position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(2,96px);gap:8px;z-index:6}
+#subbtns button{padding:13px 4px!important;font-size:14px!important;border-radius:12px!important;background:rgba(6,30,44,.86)!important;border:1px solid rgba(127,230,255,.5)!important;color:#bff!important;pointer-events:auto}
+#subbtns #ping{grid-column:span 2}
+body.submode .tb #secondary,body.submode .tb #torpedo,body.submode .tb #zoom,body.submode .tb #board,body.submode #range,body.submode #lead,body.submode .tl>:nth-child(4),body.submode .tl>:nth-child(5){display:none!important}
+body.submode #subhud{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:8px 14px;border-radius:12px;background:rgba(4,22,32,.78);border:1px solid rgba(127,230,255,.35);color:#bff;font:700 12px system-ui;z-index:5;pointer-events:none}
+.sh-row{display:flex;align-items:center;gap:8px;margin:3px 0}.sh-row>span{width:30px}
+.sh-bar{width:150px;height:9px;background:#0a2a36;border-radius:5px;overflow:hidden}.sh-bar i{display:block;height:100%;width:0;transition:width .15s}
+#shTubes i{display:inline-block;width:12px;height:20px;margin-right:4px;border-radius:6px 6px 3px 3px;background:#26424d}#shTubes i.on{background:#7fe6ff;box-shadow:0 0 8px #7fe6ff}
+body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(safe-area-inset-right,0px));top:calc(40% - 80px);width:44px;text-align:center;color:#bff;font:700 11px system-ui;z-index:5;pointer-events:none}
+.dg-track{position:relative;height:190px;width:8px;margin:4px auto;background:linear-gradient(#bfeeff,#0a3a52);border-radius:4px}
+.dg-m{position:absolute;left:14px;font-style:normal;font-size:10px;transform:translateY(-50%);opacity:.8}
+#dgNow{position:absolute;left:-6px;width:20px;height:6px;margin-top:-3px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff;transition:top .15s}
+#dgTgt{position:absolute;left:-10px;width:28px;height:2px;background:#ffd36b;margin-top:-1px;transition:top .15s}
 </style>
 <script type="importmap">
 {
@@ -307,6 +321,9 @@ details.sec[open]>summary::after{content:'－'}
 </div>
 <div id="depthTxt" style="line-height:1.6;position:fixed;left:0;right:0;top:calc(146px + env(safe-area-inset-top,0px));text-align:center;color:#7fe6ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
 <div id="caption" style="position:fixed;left:0;right:0;top:38%;text-align:center;color:#e8f4f8;font:500 22px/1.9 'Hiragino Mincho ProN',serif;letter-spacing:.18em;text-shadow:0 2px 14px #000;background:linear-gradient(90deg,transparent,rgba(0,10,16,.55) 20%,rgba(0,10,16,.55) 80%,transparent);padding:18px 0;opacity:0;pointer-events:none;z-index:9"></div>
+<div id="subbtns"></div>
+<div id="subhud"><div class="sh-row"><span>騒音</span><div class="sh-bar"><i id="shNoise"></i></div></div><div class="sh-row"><span>魚雷</span><div id="shTubes"></div><b id="shRl">READY</b></div></div>
+<div id="depthGauge"><div class="dg-lbl">深度</div><div class="dg-track"><i class="dg-m">0</i><i class="dg-m" style="top:33%">12</i><i class="dg-m" style="top:66%">24</i><i class="dg-m" style="top:100%">36</i><b id="dgTgt"></b><b id="dgNow"></b></div><div id="dgTxt">0m</div></div>
 <div id="contacts" style="position:fixed;inset:0;pointer-events:none;z-index:4;display:none"></div>
 <div id="banner" style="position:fixed;left:0;right:0;top:30%;text-align:center;font:900 34px system-ui;color:#ffd36b;text-shadow:0 2px 12px #000;opacity:0;pointer-events:none;z-index:6;letter-spacing:.15em"></div>
 <div id="mis" style="position:fixed;left:0;right:0;top:calc(126px + env(safe-area-inset-top,0px));text-align:center;color:#9fe8ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
@@ -2170,6 +2187,7 @@ function subTorpHit() {
     if (!q.torpedo || q.td === undefined) continue;
     const p = q.m.position;
     p.y = q.td;
+    q.m.rotation.y = Math.atan2(q.vx, q.vz);
     if (q.own) {
       for (const f of foes) {
         if (!f.subU || f.sink) continue;
@@ -2263,10 +2281,10 @@ function subHud(p, deep) {
   else guide = '敵はまだ遠い。静かに進んで探そう（ソナー範囲520m）';
   let tline = '';
   if (near) {
-    const to = Math.atan2(near.x - p.x, near.z - p.z), rel = angd(to - p.h);
+    const to = Math.atan2(near.x - p.x, near.z - p.z), rel = angd(to - aim.yaw);
     tline = `最寄り目標：${near.type} ${arrowFor(rel)} ${Math.round(nd)}m`;
   }
-  return `深度 ${Math.round(-p.depth)}m（目標${Math.round(-p.diveTarget)}m）　魚雷 ${subReload > 0 ? Math.ceil(subReload) + 's' : 'OK'}　静粛 ${p.silent ? 'ON' : 'OFF'}　デコイ ${decoyCd > 0 ? Math.ceil(decoyCd) + 's' : 'OK'}<br><span style="color:${col}">${st}</span>　<span style="color:#fff">${guide}</span><br>${tline}　騒音 ${'▮'.repeat(Math.min(5, Math.round((p.noise || 0) * 5)))}${'▯'.repeat(5 - Math.min(5, Math.round((p.noise || 0) * 5)))}`;
+  return `<span style="color:${col}">${st}</span>　<span style="color:#fff">${guide}</span><br>${tline}`;
 }
 function riseStep() {
   if (!player?.sub || !started || over || player.sink) return;
@@ -2290,7 +2308,7 @@ function fireSub() {
       t = Math.hypot(tx - player.x, tz - player.z) / 68;
     }
   }
-  const base = getForwardArcTarget(player.x, player.z, tx, tz, player.h, Math.PI * 0.4).angle, n = player.tubes;
+  const base = getForwardArcTarget(player.x, player.z, tx, tz, player.h, Math.PI * 0.95).angle, n = player.tubes;
   const td = tgtShip && tgtShip.subU && !tgtShip.sink ? tgtShip.depth : player.depth;
   player.burst = 4; gTorp = null;
   for (let i = 0; i < n; i++) {
@@ -2327,6 +2345,18 @@ function updSub(dt) {
     }
     subReload = Math.max(0, subReload - dt);
     sd.innerHTML = subHud(p, deep);
+    {
+      const nz = $('#shNoise'), tb = $('#shTubes'), nv = p.noise || 0;
+      nz.style.width = Math.min(100, nv * 80) + '%'; nz.style.background = nv > 1 ? '#ff5a4a' : nv > 0.55 ? '#ffd36b' : '#5ee6a8';
+      if (tb.children.length !== p.tubes) tb.innerHTML = '<i></i>'.repeat(p.tubes);
+      for (const c of tb.children) c.classList.toggle('on', subReload <= 0);
+      $('#shRl').textContent = subReload > 0 ? Math.ceil(subReload) + 's' : 'READY';
+      $('#dgNow').style.top = clamp(-p.depth / 36, 0, 1) * 100 + '%'; $('#dgTgt').style.top = clamp(-p.diveTarget / 36, 0, 1) * 100 + '%';
+      $('#dgTxt').textContent = Math.round(-p.depth) + 'm';
+      $('#decoy').textContent = decoyCd > 0 ? 'デコイ ' + Math.ceil(decoyCd) + 's' : 'デコイ';
+      $('#ping').textContent = pingCd > 0 ? 'アクティブ ' + Math.ceil(pingCd) + 's' : 'アクティブ';
+      $('#silent').textContent = '静粛 ' + (p.silent ? 'ON' : 'OFF');
+    }
     decoyCd = Math.max(0, decoyCd - dt);
     if (decoy) {
       decoy.t -= dt; decoyT.x = decoy.x; decoyT.z = decoy.z;
@@ -2623,7 +2653,10 @@ function modeApply() {
   for (const b of $('#shiplist').querySelectorAll('.sp')) b.style.display = !!SHIPS[b.dataset.k].sub === sub ? '' : 'none';
   if (!!SHIPS[selShip].sub !== sub) { selShip = sub ? 'uboat' : 'nagato'; markSel(); setPlayer(selShip); }
   for (const id of ['ammo', 'fleet', 'rocket']) $('#' + id).style.display = sub ? 'none' : '';
-  for (const id of ['dive', 'rise', 'silent', 'decoy', 'ping']) $('#' + id).style.display = sub ? '' : 'none';
+  document.body.classList.toggle('submode', sub);
+  { const topRow = $('#rocket').parentElement, sb = $('#subbtns');
+    for (const id of ['dive', 'rise', 'silent', 'decoy', 'ping']) { const b = $('#' + id); (sub ? sb : topRow).appendChild(b); b.style.display = sub ? '' : 'none'; } }
+  $('#fire').innerHTML = sub ? '魚雷発射 <small>TORPEDO</small>' : '主砲 <small>MAIN BATTERY</small>';
   $('#loadout').style.display = sub ? 'none' : '';
   $('#secLoad').style.display = sub ? 'none' : '';
   $('#net').style.display = '';
@@ -4005,7 +4038,7 @@ function animate() {
     }
     if (tgtShip) {
       tgtPoint.set(camera.position.x + Math.sin(cy) * aimD, 0, camera.position.z + Math.cos(cy) * aimD);
-    } else if (fwd.y < -0.004) {
+    } else if (fwd.y < -0.004 && camera.position.y > 0) {
       const t = -camera.position.y / fwd.y;
       tgtPoint.set(camera.position.x + fwd.x * t, 0, camera.position.z + fwd.z * t);
     } else {
@@ -4045,7 +4078,7 @@ function animate() {
       $('#rlNum').textContent = rlPct >= 99.9 ? 'READY' : `${pReload.toFixed(1)}s`;
       const curStep = TELEGRAPH_STEPS[gearIdx];
       $('#spd').textContent = `速力 ${Math.round(Math.abs(player.v) * 1.94)} kt　機関：${curStep.label}（${curStep.sub}）`;
-      $('#foes').textContent = '敵艦 ' + foes.filter(f => !f.sink).length;
+      $('#foes').textContent = (subMode() ? '敵潜 ' : '敵艦 ') + foes.filter(f => !f.sink).length;
       $('#score').textContent = 'SCORE ' + score;
 
       if (radar) {
