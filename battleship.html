@@ -471,6 +471,8 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = s => document.querySelector(s);
@@ -485,7 +487,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference:
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.02;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('#game').appendChild(renderer.domElement);
@@ -496,16 +499,78 @@ scene.fog = new THREE.FogExp2(FOG_COLOR, 0.00085);
 
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.6, 5000);
 
-let composer = null, bloomPass = null, useComposer = false;
+let composer = null, bloomPass = null, ssaoPass = null, gradePass = null, useComposer = false;
 try {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.48, 0.65, 0.86);
+
+  // Screen-space ambient occlusion: contact shadows around deck fittings,
+  // turrets, bridges and other tightly joined geometry.
+  ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
+  ssaoPass.kernelRadius = isTouch ? 8 : 12;
+  ssaoPass.minDistance = 0.0015;
+  ssaoPass.maxDistance = 0.16;
+  composer.addPass(ssaoPass);
+
+  // Restrained highlight bloom keeps sun glints and weapon flashes luminous
+  // without washing out the ship silhouettes.
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(innerWidth, innerHeight),
+    isTouch ? 0.28 : 0.36,
+    0.55,
+    0.9
+  );
   composer.addPass(bloomPass);
+
+  // Cinematic marine grade: cooler shadows, warm highlights, controlled
+  // saturation/contrast and a subtle lens vignette.
+  gradePass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      uSaturation: { value: 0.92 },
+      uContrast: { value: 1.075 },
+      uWarmth: { value: 0.025 },
+      uVignette: { value: 0.16 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float uSaturation;
+      uniform float uContrast;
+      uniform float uWarmth;
+      uniform float uVignette;
+      varying vec2 vUv;
+      void main() {
+        vec4 tex = texture2D(tDiffuse, vUv);
+        vec3 c = tex.rgb;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(l), c, uSaturation);
+        c = (c - 0.5) * uContrast + 0.5;
+        // Slight warm highlights and cooler blue-green shadow balance.
+        c.r += uWarmth * smoothstep(0.25, 0.95, l);
+        c.b += uWarmth * 0.32 * (1.0 - smoothstep(0.08, 0.7, l));
+        vec2 q = vUv * (1.0 - vUv);
+        float vig = 1.0 - uVignette * (1.0 - clamp(q.x * q.y * 16.0, 0.0, 1.0));
+        c *= vig;
+        gl_FragColor = vec4(max(c, 0.0), tex.a);
+      }
+    `
+  });
+  composer.addPass(gradePass);
   composer.addPass(new OutputPass());
   useComposer = true;
 } catch (e) {
+  console.warn('Post-processing disabled; using direct renderer:', e);
   composer = null;
+  ssaoPass = null;
+  bloomPass = null;
+  gradePass = null;
   useComposer = false;
 }
 
@@ -1190,21 +1255,23 @@ function getHullMat(hex, style = 'standard') {
   const key = `${hex}_${style}`;
   if (!hullMatCache.has(key)) {
     const tex = makeHullTextures(hex, style);
-    hullMatCache.set(key, new THREE.MeshStandardMaterial({
-      map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.16,
-      roughnessMap: tex.roughnessMap, roughness: 0.56, metalness: 0.56, envMapIntensity: 1.18
+    hullMatCache.set(key, new THREE.MeshPhysicalMaterial({
+      map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.19,
+      roughnessMap: tex.roughnessMap, roughness: 0.68,
+      metalness: 0.28, envMapIntensity: 1.28,
+      clearcoat: 0.32, clearcoatRoughness: 0.48
     }));
   }
   return hullMatCache.get(key);
 }
 
-const mDeck = new THREE.MeshStandardMaterial({ map: deckTextures.map, bumpMap: deckTextures.bumpMap, bumpScale: 0.09, roughnessMap: deckTextures.roughnessMap, roughness: 0.84, metalness: 0.05 });
-const mSteelDeck = new THREE.MeshStandardMaterial({ color: 0x48515a, bumpMap: deckTextures.bumpMap, bumpScale: 0.05, roughness: 0.62, metalness: 0.45 });
-const mSt = new THREE.MeshStandardMaterial({ color: 0x8d969f, roughness: 0.42, metalness: 0.58, envMapIntensity: 1.2 });
-const mRedHull = new THREE.MeshStandardMaterial({ color: 0x6b201c, roughness: 0.54, metalness: 0.32 });
+const mDeck = new THREE.MeshStandardMaterial({ map: deckTextures.map, bumpMap: deckTextures.bumpMap, bumpScale: 0.13, roughnessMap: deckTextures.roughnessMap, roughness: 0.9, metalness: 0.025, envMapIntensity: 0.72 });
+const mSteelDeck = new THREE.MeshStandardMaterial({ color: 0x48515a, bumpMap: deckTextures.bumpMap, bumpScale: 0.075, roughness: 0.7, metalness: 0.34, envMapIntensity: 1.05 });
+const mSt = new THREE.MeshPhysicalMaterial({ color: 0x8d969f, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.35, clearcoat: 0.12, clearcoatRoughness: 0.3 });
+const mRedHull = new THREE.MeshPhysicalMaterial({ color: 0x6b201c, roughness: 0.66, metalness: 0.24, clearcoat: 0.28, clearcoatRoughness: 0.5 });
 const mBlastBag = new THREE.MeshStandardMaterial({ color: 0xc2b9a7, roughness: 0.9, metalness: 0.02 });
 const mRail = new THREE.MeshStandardMaterial({ color: 0x1e252c, roughness: 0.5, metalness: 0.7 });
-const mGl = new THREE.MeshStandardMaterial({ color: 0x091926, roughness: 0.08, metalness: 0.92, envMapIntensity: 1.6 });
+const mGl = new THREE.MeshPhysicalMaterial({ color: 0x091926, roughness: 0.16, metalness: 0.82, envMapIntensity: 1.7, clearcoat: 0.65, clearcoatRoughness: 0.12 });
 const mBk = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.92 });
 
 function mkTurret(r, n = 2, hullMat) {
@@ -1659,7 +1726,7 @@ function mkShip(o) {
 
   // Fine deck fittings: boat cradles, ventilators, rangefinder housings,
   // and continuous deck-edge railings add scale cues without external assets.
-  const detailMat = new THREE.MeshStandardMaterial({ color: 0x39434b, metalness: 0.58, roughness: 0.72 });
+  const detailMat = new THREE.MeshStandardMaterial({ color: 0x39434b, metalness: 0.42, roughness: 0.78, envMapIntensity: 0.95 });
   const boatMat = new THREE.MeshStandardMaterial({ color: 0x777c78, metalness: 0.12, roughness: 0.82 });
   for (const side of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
@@ -4179,6 +4246,9 @@ addEventListener('resize', () => {
   }
   if (bloomPass) {
     try { bloomPass.setSize(innerWidth, innerHeight); } catch (e) {}
+  }
+  if (ssaoPass) {
+    try { ssaoPass.setSize(innerWidth, innerHeight); } catch (e) {}
   }
 });
 setupExtras();
