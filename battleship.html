@@ -289,6 +289,52 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
 .dg-m{position:absolute;left:14px;font-style:normal;font-size:10px;transform:translateY(-50%);opacity:.8}
 #dgNow{position:absolute;left:-6px;width:20px;height:6px;margin-top:-3px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff;transition:top .15s}
 #dgTgt{position:absolute;left:-10px;width:28px;height:2px;background:#ffd36b;margin-top:-1px;transition:top .15s}
+
+/* ===== 操作性・視認性改善 ===== */
+#quickCombat{
+  position:fixed;right:16px;
+  bottom:calc(350px + env(safe-area-inset-bottom,0px));
+  z-index:7;display:flex;gap:8px;pointer-events:auto
+}
+#quickCombat button{
+  min-width:92px;height:46px;padding:0 10px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.5);background:rgba(7,25,38,.94);
+  color:#fff;font-size:12px;font-weight:900;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);backdrop-filter:blur(8px)
+}
+#quickCombat #ammo{color:#ffe078;border-color:rgba(255,210,74,.78)}
+#quickCombat #dc{color:#9ff0b0;border-color:rgba(120,255,170,.68)}
+#quickCombat button:active{transform:scale(.96);filter:brightness(1.2)}
+body.submode #quickCombat{display:none}
+.tr #pause{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:30px;margin:5px 0 0 auto;padding:0;
+  border-radius:9px;border:1px solid rgba(255,255,255,.58);
+  background:rgba(30,55,70,.94);color:#fff;font-size:17px;font-weight:900;
+  pointer-events:auto;cursor:pointer
+}
+.tr #pause:active{background:#426b82;transform:scale(.95)}
+#cross{transition:border-color .12s,box-shadow .12s}
+#cross.locked{
+  border:2px solid #ff4545;
+  box-shadow:0 0 7px #ff2525,0 0 17px rgba(255,35,35,.85),0 0 0 2px rgba(0,0,0,.65)
+}
+#cross.locked:after{background:#ff3333;box-shadow:0 0 8px #ff2222}
+#dgEnemy{
+  position:absolute;left:-13px;width:34px;height:4px;margin-top:-2px;
+  background:#ff3535;border:1px solid #ffd0d0;border-radius:3px;
+  box-shadow:0 0 7px #ff2020,0 0 13px rgba(255,0,0,.75);
+  transition:top .15s;display:none
+}
+@media(max-width:600px){
+  #quickCombat{right:10px;bottom:calc(350px + env(safe-area-inset-bottom,0px));gap:6px}
+  #quickCombat button{min-width:80px;height:43px;font-size:11px}
+  .tr #pause{width:34px;height:28px}
+}
+@media(max-height:520px){
+  #quickCombat{bottom:calc(205px + env(safe-area-inset-bottom,0px))}
+}
+
 </style>
 <script type="importmap">
 {
@@ -307,10 +353,7 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
 <button type="button" id="decoy" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffd36b;font-weight:700">デコイ</button>
 <button type="button" id="dive" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#7fe6ff;font-weight:700">▼ 深く</button>
 <button type="button" id="rise" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#7fe6ff;font-weight:700">▲ 浅く</button>
-<button type="button" id="pause" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#fff;font-weight:700">⏸</button>
-<button type="button" id="ammo" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffd36b;font-weight:700">弾：徹甲弾</button>
 <button type="button" id="fleet" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#8fd0ff;font-weight:700">艦隊：随伴</button>
-<button type="button" id="dc" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#9ff0a8;font-weight:700">応急修理</button>
 <button type="button" id="cine" style="display:none;pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#cfe8f5">着弾カメラ ON</button></div>
 <div id="bolt" style="position:fixed;inset:0;background:#e8f0ff;opacity:0;pointer-events:none;z-index:4"></div>
 <div id="scope" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,25,40,.7) 100%)">
@@ -323,7 +366,7 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
 <div id="caption" style="position:fixed;left:0;right:0;top:38%;text-align:center;color:#e8f4f8;font:500 22px/1.9 'Hiragino Mincho ProN',serif;letter-spacing:.18em;text-shadow:0 2px 14px #000;background:linear-gradient(90deg,transparent,rgba(0,10,16,.55) 20%,rgba(0,10,16,.55) 80%,transparent);padding:18px 0;opacity:0;pointer-events:none;z-index:9"></div>
 <div id="subbtns"></div>
 <div id="subhud"><div class="sh-row"><span>騒音</span><div class="sh-bar"><i id="shNoise"></i></div></div><div class="sh-row"><span>魚雷</span><div id="shTubes"></div><b id="shRl">READY</b></div></div>
-<div id="depthGauge"><div class="dg-lbl">深度</div><div class="dg-track"><i class="dg-m">0</i><i class="dg-m" style="top:33%">12</i><i class="dg-m" style="top:66%">24</i><i class="dg-m" style="top:100%">36</i><b id="dgTgt"></b><b id="dgNow"></b></div><div id="dgTxt">0m</div></div>
+<div id="depthGauge"><div class="dg-lbl">深度</div><div class="dg-track"><i class="dg-m">0</i><i class="dg-m" style="top:33%">12</i><i class="dg-m" style="top:66%">24</i><i class="dg-m" style="top:100%">36</i><b id="dgTgt"></b><b id="dgEnemy"></b><b id="dgNow"></b></div><div id="dgTxt">0m</div></div>
 <div id="contacts" style="position:fixed;inset:0;pointer-events:none;z-index:4;display:none"></div>
 <div id="banner" style="position:fixed;left:0;right:0;top:30%;text-align:center;font:900 34px system-ui;color:#ffd36b;text-shadow:0 2px 12px #000;opacity:0;pointer-events:none;z-index:6;letter-spacing:.15em"></div>
 <div id="mis" style="position:fixed;left:0;right:0;top:calc(126px + env(safe-area-inset-top,0px));text-align:center;color:#9fe8ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
@@ -345,6 +388,7 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
     <div id="wave" style="color:#ffd866;letter-spacing:.08em">WAVE 1</div>
     <div id="foes">敵艦 0</div>
     <div id="score" style="color:#9fd4ec">SCORE 0</div>
+    <button type="button" id="pause" aria-label="一時停止" title="一時停止">⏸</button>
   </div>
   <canvas id="radar" width="232" height="232"></canvas>
   <div id="cross"></div>
@@ -385,6 +429,10 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
   <button data-key="ArrowUp">上昇</button><button data-key="ArrowDown">下降</button>
 </div>
 <div class="look" id="look"></div>
+<div id="quickCombat">
+  <button type="button" id="ammo">弾：徹甲弾</button>
+  <button type="button" id="dc">応急修理</button>
+</div>
 <div class="tb">
   <button type="button" id="fire">主砲 <small>MAIN BATTERY</small></button>
   <button type="button" id="secondary">副砲 <small>SECONDARY</small></button>
@@ -1246,156 +1294,71 @@ function splash(x, z, s) {
   sfx('splash', Math.hypot(x - player.x, z - player.z));
 }
 
-let ac, nb, engG, engO, ambienceBus, sfxBus, reverb, reverbSend, windGain, seaGain, seaLfo, masterDuck;
-function makeNoiseBuffer(seconds = 3) {
-  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * seconds), ac.sampleRate);
-  const d = b.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < d.length; i++) {
-    // Slightly correlated noise is less harsh than raw white noise.
-    last = last * 0.72 + (Math.random() * 2 - 1) * 0.28;
-    d[i] = last * 2.1;
-  }
-  return b;
-}
-function noiseVoice({ time, duration, cutoff = 900, type = 'lowpass', volume = 0.2, bus = sfxBus, q = 0.7, startAt = 0 }) {
-  const src = ac.createBufferSource(), filter = ac.createBiquadFilter(), gain = ac.createGain();
-  src.buffer = nb; src.loop = false;
-  filter.type = type; filter.frequency.setValueAtTime(cutoff, time); filter.Q.value = q;
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), time + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-  src.connect(filter); filter.connect(gain); gain.connect(bus);
-  src.start(time, startAt, duration);
-  return { src, filter, gain };
-}
+let ac, nb, engG, engO;
 function initAudio() {
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       mg = ac.createGain(); mg.gain.value = save.vol ?? 0.8; mg.connect(ac.destination);
-      ambienceBus = ac.createGain(); ambienceBus.gain.value = 0.78; ambienceBus.connect(mg);
-      sfxBus = ac.createGain(); sfxBus.gain.value = 0.92; sfxBus.connect(mg);
-      masterDuck = ambienceBus.gain;
-
-      // A generated, long, dark impulse response gives the guns a distant sea-battle tail.
-      reverb = ac.createConvolver();
-      const irLength = Math.floor(ac.sampleRate * 3.2);
-      const ir = ac.createBuffer(2, irLength, ac.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = ir.getChannelData(ch);
-        for (let i = 0; i < irLength; i++) {
-          const t = i / irLength;
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.8) * (0.72 + 0.28 * Math.sin(i * 0.0007 + ch));
-        }
-      }
-      reverb.buffer = ir;
-      reverbSend = ac.createGain(); reverbSend.gain.value = 0.34;
-      reverb.connect(reverbSend); reverbSend.connect(sfxBus);
-
-      // Keep the existing music routing through the master volume control.
       const origConnect = AudioNode.prototype.connect;
       AudioNode.prototype.connect = function (d, ...r) { return origConnect.call(this, d === ac.destination ? mg : d, ...r); };
       setInterval(bgmTick, 2400);
-      nb = makeNoiseBuffer(4);
+      nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = nb.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource();
+      s.buffer = nb; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 460;
+      const g = ac.createGain(); g.gain.value = 0.055;
+      s.connect(f); f.connect(g); g.connect(ac.destination);
+      s.start();
 
-      // Wind: broad, soft air noise with a slow natural swell.
-      const wind = ac.createBufferSource(); wind.buffer = nb; wind.loop = true;
-      const windHP = ac.createBiquadFilter(); windHP.type = 'highpass'; windHP.frequency.value = 90;
-      const windLP = ac.createBiquadFilter(); windLP.type = 'lowpass'; windLP.frequency.value = 820;
-      windGain = ac.createGain(); windGain.gain.value = 0.10;
-      wind.connect(windHP); windHP.connect(windLP); windLP.connect(windGain); windGain.connect(ambienceBus); wind.start();
-
-      // Sea wash: two filtered noise layers, gently breathing rather than looping audibly.
-      const sea = ac.createBufferSource(); sea.buffer = nb; sea.loop = true;
-      const seaBP = ac.createBiquadFilter(); seaBP.type = 'bandpass'; seaBP.frequency.value = 430; seaBP.Q.value = 0.42;
-      seaGain = ac.createGain(); seaGain.gain.value = 0.075;
-      seaLfo = ac.createOscillator(); seaLfo.type = 'sine'; seaLfo.frequency.value = 0.075;
-      const seaDepth = ac.createGain(); seaDepth.gain.value = 0.025;
-      seaLfo.connect(seaDepth); seaDepth.connect(seaGain.gain);
-      sea.connect(seaBP); seaBP.connect(seaGain); seaGain.connect(ambienceBus); sea.start(); seaLfo.start();
-
-      // Low engine-room vibration, always present at a restrained idle level.
-      engO = ac.createOscillator(); engO.type = 'sawtooth'; engO.frequency.value = 36;
-      const engFilter = ac.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 118;
-      engG = ac.createGain(); engG.gain.value = 0.025;
-      engO.connect(engFilter); engFilter.connect(engG); engG.connect(ambienceBus); engO.start();
+      engO = ac.createOscillator(); engO.type = 'sawtooth'; engO.frequency.value = 38;
+      engG = ac.createGain(); engG.gain.value = 0;
+      const ef = ac.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 150;
+      engO.connect(ef); ef.connect(engG); engG.connect(ac.destination);
+      engO.start();
     }
     if (ac.state === 'suspended') ac.resume();
-  } catch (e) { console.warn('Audio initialization failed:', e); }
+  } catch (e) {}
 }
-function duckForCannon(time) {
-  if (!masterDuck || !ac) return;
-  const g = masterDuck.gain;
-  g.cancelScheduledValues(time);
-  g.setTargetAtTime(0.43, time, 0.035);
-  g.setTargetAtTime(0.78, time + 0.28, 0.48);
-}
-function sfx(k, dist = 0) {
-  if (!ac || !nb || !sfxBus) return;
-  try {
-    const distance = Math.max(0, Number.isFinite(dist) ? dist : 0);
-    // Sound travels roughly 343 game-units per second; distant sounds arrive later and darker.
-    const delay = Math.min(2.35, distance / 343);
-    const t = ac.currentTime + delay;
-    const attenuation = 1 / (1 + distance * 0.0021);
-    const cutoff = Math.max(260, 12500 / (1 + distance * 0.008));
-    const dry = ac.createGain(); dry.gain.value = attenuation;
-    tail.connect(dry); dry.connect(sfxBus);
 
-    if (k === 'cannon') {
-      duckForCannon(t);
-      // 1) hard mechanical/cracking attack.
-      const attack = noiseVoice({ time: t, duration: 0.16, cutoff: Math.min(6200, cutoff * 1.8), type: 'bandpass', volume: 0.48 * attenuation, q: 0.55, bus: dry });
-      // 2) layered pressure wave and low-frequency body.
-      const body = noiseVoice({ time: t + 0.018, duration: 1.15, cutoff: Math.min(310, cutoff), type: 'lowpass', volume: 0.95 * attenuation, bus: dry });
-      const sub = ac.createOscillator(), subGain = ac.createGain();
-      sub.type = 'sine'; sub.frequency.setValueAtTime(74, t); sub.frequency.exponentialRampToValueAtTime(25, t + 0.82);
-      subGain.gain.setValueAtTime(0.92 * attenuation, t); subGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
-      sub.connect(subGain); subGain.connect(dry); sub.start(t); sub.stop(t + 1.4);
-      // 3) long, dark reflection over open water.
-      const echo = noiseVoice({ time: t + 0.11, duration: 2.25, cutoff: Math.min(520, cutoff), type: 'lowpass', volume: 0.25 * attenuation, bus: reverb });
-      const lowEcho = ac.createOscillator(), eg = ac.createGain(), ef = ac.createBiquadFilter();
-      lowEcho.type = 'sine'; lowEcho.frequency.setValueAtTime(46, t + 0.12); lowEcho.frequency.exponentialRampToValueAtTime(29, t + 2.0);
-      ef.type = 'lowpass'; ef.frequency.value = Math.min(190, cutoff);
-      eg.gain.setValueAtTime(0.19 * attenuation, t + 0.12); eg.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-      lowEcho.connect(ef); ef.connect(eg); eg.connect(reverb); lowEcho.start(t + 0.12); lowEcho.stop(t + 2.25);
-      return;
+function sfx(k, dist = 0) {
+  if (!ac || !nb) return;
+  try {
+    const v = 1 / (1 + dist * 0.0038);
+    const t = ac.currentTime;
+    const s = ac.createBufferSource();
+    const f = ac.createBiquadFilter();
+    const g = ac.createGain();
+    s.buffer = nb;
+    f.type = k === 'splash' ? 'highpass' : 'lowpass';
+    f.frequency.value = k === 'splash' ? 1450 : k === 'big' ? 240 : 400;
+    const L = k === 'big' ? 1.5 : k === 'cannon' ? 0.95 : k === 'mid' ? 0.72 : 0.4;
+    g.gain.setValueAtTime((k === 'splash' ? 0.2 : 0.92) * v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + L);
+    s.connect(f); f.connect(g); g.connect(ac.destination);
+    s.start(t, Math.random(), L);
+
+    if (k === 'cannon' || k === 'big') {
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.frequency.setValueAtTime(92, t);
+      o.frequency.exponentialRampToValueAtTime(26, t + 0.55);
+      og.gain.setValueAtTime(0.85 * v, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      o.connect(og); og.connect(ac.destination);
+      o.start(t); o.stop(t + 0.7);
+    } else if (k === 'telegraph') {
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1320, t);
+      o.frequency.exponentialRampToValueAtTime(880, t + 0.11);
+      og.gain.setValueAtTime(0.22, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      o.connect(og); og.connect(ac.destination);
+      o.start(t); o.stop(t + 0.15);
     }
-    if (k === 'splash') {
-      const thump = noiseVoice({ time: t, duration: 0.9, cutoff: Math.min(360, cutoff), type: 'lowpass', volume: 0.78 * attenuation, bus: dry });
-      const water = noiseVoice({ time: t + 0.22, duration: 1.45, cutoff: Math.min(4200, cutoff * 1.35), type: 'lowpass', volume: 0.38 * attenuation, bus: dry });
-      const spray = noiseVoice({ time: t + 0.38, duration: 0.85, cutoff: Math.min(7600, cutoff * 1.8), type: 'highpass', volume: 0.13 * attenuation, q: 0.45, bus: dry });
-      return;
-    }
-    if (k === 'armor') {
-      const crack = noiseVoice({ time: t, duration: 0.22, cutoff: Math.min(7600, cutoff * 1.8), type: 'highpass', volume: 0.42 * attenuation, q: 0.8, bus: dry });
-      const clang = ac.createOscillator(), cg = ac.createGain(), cf = ac.createBiquadFilter();
-      clang.type = 'triangle'; clang.frequency.setValueAtTime(1450, t + 0.015); clang.frequency.exponentialRampToValueAtTime(520, t + 0.72);
-      cf.type = 'bandpass'; cf.frequency.value = Math.min(2600, cutoff * 1.5); cf.Q.value = 5;
-      cg.gain.setValueAtTime(0.25 * attenuation, t + 0.015); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.78);
-      clang.connect(cf); cf.connect(cg); cg.connect(reverb); clang.start(t + 0.015); clang.stop(t + 0.8);
-      const inner = noiseVoice({ time: t + 0.04, duration: 0.82, cutoff: Math.min(420, cutoff), type: 'lowpass', volume: 0.52 * attenuation, bus: dry });
-      return;
-    }
-    if (k === 'big' || k === 'mid') {
-      const scale = k === 'big' ? 1 : 0.68;
-      const blast = noiseVoice({ time: t, duration: k === 'big' ? 1.8 : 1.15, cutoff: Math.min(k === 'big' ? 390 : 560, cutoff), type: 'lowpass', volume: 0.92 * scale * attenuation, bus: dry });
-      const snap = noiseVoice({ time: t + 0.012, duration: 0.19, cutoff: Math.min(5200, cutoff * 1.7), type: 'bandpass', volume: 0.3 * scale * attenuation, bus: dry });
-      const sub = ac.createOscillator(), sg = ac.createGain();
-      sub.type = 'sine'; sub.frequency.setValueAtTime(k === 'big' ? 58 : 72, t); sub.frequency.exponentialRampToValueAtTime(24, t + 1.1);
-      sg.gain.setValueAtTime(0.72 * scale * attenuation, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
-      sub.connect(sg); sg.connect(dry); sub.start(t); sub.stop(t + 1.4);
-      const tailNoise = noiseVoice({ time: t + 0.12, duration: 2.1, cutoff: Math.min(480, cutoff), type: 'lowpass', volume: 0.22 * scale * attenuation, bus: reverb });
-      return;
-    }
-    if (k === 'telegraph') {
-      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'triangle';
-      o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.13);
-      og.gain.setValueAtTime(0.13, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(og); og.connect(sfxBus); o.start(t); o.stop(t + 0.17);
-    }
-  } catch (e) { console.warn('SFX error:', e); }
+  } catch (e) {}
 }
 
 // ---- Ships
@@ -1780,6 +1743,83 @@ function makeAircraft(kind = 'fighter') {
 function mkShip(o) {
   const g = new THREE.Group();
   const { L, W, H } = o;
+
+  // 潜水艦は戦艦用の甲板・砲塔を作らず、専用の流線形船体を生成する。
+  if (o.sub) {
+    const sg = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: o.col, metalness: 0.42, roughness: 0.72 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x10191e, metalness: 0.28, roughness: 0.82 });
+    const sailMat = new THREE.MeshStandardMaterial({ color: o.col, metalness: 0.48, roughness: 0.66 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x07141b, metalness: 0.65, roughness: 0.25 });
+    const addPart = (geo, mat, x, y, z, rx=0, ry=0, rz=0) => {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = true; mesh.receiveShadow = true; sg.add(mesh); return mesh;
+    };
+    const r = W * 0.34;
+    // 主耐圧殻と、前後の絞り込み。船首は +Z、艦尾は -Z。
+    addPart(new THREE.CylinderGeometry(r, r, L * 0.72, 28, 1), hullMat, 0, 0, 0, Math.PI / 2);
+    addPart(new THREE.ConeGeometry(r * 0.98, L * 0.30, 28), hullMat, 0, 0, L * 0.35, Math.PI / 2);
+    addPart(new THREE.ConeGeometry(r * 0.82, L * 0.24, 24), darkMat, 0, 0, -L * 0.36, -Math.PI / 2);
+    // 艦首の魚雷発射管口。艦型ごとの門数をそのまま反映。
+    const tubeCount = Math.max(3, o.tubes || 3);
+    for (let i = 0; i < tubeCount; i++) {
+      const x = (i - (tubeCount - 1) / 2) * W * 0.145;
+      addPart(new THREE.CylinderGeometry(0.34, 0.34, 0.10, 12), glassMat, x, -H * 0.035, L * 0.405, Math.PI / 2);
+      addPart(new THREE.TorusGeometry(0.37, 0.045, 6, 16), darkMat, x, -H * 0.035, L * 0.414, 0, 0, 0);
+    }
+    // 艦橋・セイル。艦型ごとに高さと前後位置を変える。
+    const isModern = !!o.quiet;
+    const isI400 = String(o.name || '').includes('伊400');
+    const sailH = H * (isModern ? 0.38 : isI400 ? 0.58 : 0.52);
+    const sailZ = L * (isModern ? 0.00 : isI400 ? 0.015 : -0.045);
+    addPart(new THREE.BoxGeometry(W * (isModern ? 0.36 : 0.43), sailH * 0.62, L * 0.105), sailMat, 0, H * 0.34, sailZ);
+    addPart(new THREE.CylinderGeometry(W * 0.12, W * 0.19, sailH * 0.55, 14), hullMat, 0, H * 0.34 + sailH * 0.48, sailZ, 0, 0, 0);
+    addPart(new THREE.BoxGeometry(W * 0.48, 0.12, L * 0.045), darkMat, 0, H * 0.34 + sailH * 0.76, sailZ);
+    // 潜望鏡・通信マスト。
+    const mastY = H * 0.34 + sailH * 0.78;
+    addPart(new THREE.CylinderGeometry(0.075, 0.09, H * 0.42, 8), darkMat, -W * 0.08, mastY + H * 0.20, sailZ - L * 0.012);
+    addPart(new THREE.CylinderGeometry(0.06, 0.075, H * 0.31, 8), darkMat, W * 0.09, mastY + H * 0.15, sailZ + L * 0.012);
+    addPart(new THREE.SphereGeometry(0.13, 10, 8), glassMat, -W * 0.08, mastY + H * 0.42, sailZ - L * 0.012);
+    // 艦尾の水平舵・垂直舵。
+    addPart(new THREE.BoxGeometry(W * 1.35, 0.16, L * 0.035), darkMat, 0, -H * 0.02, -L * 0.425);
+    addPart(new THREE.BoxGeometry(0.16, H * 0.78, L * 0.045), hullMat, 0, H * 0.30, -L * 0.425);
+    addPart(new THREE.BoxGeometry(0.14, H * 0.62, L * 0.04), hullMat, 0, -H * 0.27, -L * 0.425);
+    // スクリュー軸と5枚翼プロペラ。
+    addPart(new THREE.CylinderGeometry(0.16, 0.16, L * 0.055, 12), darkMat, 0, 0, -L * 0.475, -Math.PI / 2);
+    addPart(new THREE.SphereGeometry(0.28, 12, 8), sailMat, 0, 0, -L * 0.505);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      const blade = addPart(new THREE.BoxGeometry(W * 0.30, 0.13, 0.10), darkMat,
+        Math.cos(a) * W * 0.19, Math.sin(a) * W * 0.19, -L * 0.51);
+      blade.rotation.z = a;
+    }
+    // 伊400型だけは大型格納筒を追加。
+    if (isI400) {
+      addPart(new THREE.CylinderGeometry(W * 0.13, W * 0.13, L * 0.28, 18), darkMat,
+        0, H * 0.39, -L * 0.15, Math.PI / 2);
+      addPart(new THREE.TorusGeometry(W * 0.13, 0.10, 8, 18), sailMat,
+        0, H * 0.39, -L * 0.295, Math.PI / 2);
+    }
+    // XXI型・原潜は船体上面を滑らかに見せる細い流線形カバー。
+    if (isModern || String(o.name || '').includes('XXI')) {
+      addPart(new THREE.SphereGeometry(W * 0.20, 16, 10), hullMat, 0, H * 0.12, L * 0.16);
+    }
+    const s = {
+      g: sg, tur: [], secondaryMounts: [], torpedoLaunchers: [],
+      radarDish: null, deckAircraft: null, L, W, H,
+      x: 0, z: 0, h: 0, v: 0,
+      hp: o.hp, max: o.hp, vx: 0, vz: 0,
+      reload: rnd(1, 3), rmax: o.rmax, spd: o.spd, range: o.range,
+      type: o.type, enemy: o.enemy,
+      secondaryReload: 0, torpedoReload: 0, torpedoCapable: true,
+      sink: 0, pts: o.pts, dmg: o.dmg, sm: 0, fnT: 0, kick: 0, heel: 0,
+      sub: true
+    };
+    scene.add(sg);
+    return s;
+  }
+
   const hullStyle = o.cls === 'dread' ? 'early' : (o.cls === 'bismarck' ? 'baltic' : 'standard');
   const hullMat = getHullMat(o.col, hullStyle);
   const deckMat = o.cls === 'bismarck' || o.cls === 'kgv' || o.cls === 'montana' ? mSteelDeck : mDeck;
@@ -2217,7 +2257,7 @@ function setPlayer(k) {
   const p = mkShip({ ...d, enemy: false, range: 0, pts: 0, type: d.name });
   p.x = 0; p.z = 0; p.h = 0; p.v = 0; p.vx = 0; p.vz = 0;
   p.sub = !!d.sub; p.depth = 0; p.diveTarget = 0; p.spdBase = p.spd; p.spd0 = p.spd; p.tubes = d.tubes || 3; p.subRel = d.subRel || 5; p.quiet = d.quiet || 1;
-  if (p.sub) p.g.scale.set(0.85, 0.5, 1);
+  if (p.sub) p.g.scale.set(0.92, 0.88, 1);
   player = p;
   UP.dmg = 1; UP.vel = 150; pReload = 0; secondaryReload = 0; torpedoReload = 0;
   gearIdx = STOP_INDEX;
@@ -2735,7 +2775,7 @@ function fireSub() {
 }
 function updSub(dt) {
   const sc = $('#scope'), sd = $('#depthTxt');
-  if (!player?.sub) { sc.style.display = 'none'; sd.textContent = ''; setUnderwater(false); $('#contacts').style.display = 'none'; }
+  if (!player?.sub) { sc.style.display = 'none'; sd.textContent = ''; setUnderwater(false); $('#contacts').style.display = 'none';  $('#dgEnemy').style.display = 'none'; }
   else {
     const p = player;
     p.depth += clamp(p.diveTarget - p.depth, -dt * 6, dt * 6);
@@ -2871,7 +2911,6 @@ function updShellsRaw(dt) {
       if (!sh || sh.sink) continue;
       const contact = s.torpedo ? inTorpedoHitbox(sh, p) : inShip(sh, p);
       if (contact) {
-        if (!s.torpedo) sfx('armor', Math.hypot(p.x - player.x, p.z - player.z));
         dmgShip(sh, s.dmg, p.x, p.y, p.z);
         if (s.torpedo) {
           splash(p.x, p.z, 13);
@@ -3591,10 +3630,14 @@ function mkEnemy(k) {
     const g = makeAircraft('fighter'); g.scale.multiplyScalar(2); scene.add(g);
     return { g, tur: [], x: 0, z: 0, h: 0, v: 55, L: 30, W: 16, H: 6, hp: 40, max: 40, sink: 0, spd: 55, type: '敵機', pts: 60, dmg: 0, range: 0, rmax: 9, reload: 9, fnT: 9, sm: 0, kick: 0, enemy: true };
   }
-  const f = mkShip(enemyDef(k));
+  const def = enemyDef(k);
+  if (k === 'sub' || k === 'usub') {
+    def.sub = true; def.tubes = k === 'usub' ? 3 : 4; def.name = def.type || '敵潜水艦';
+  }
+  const f = mkShip(def);
   f.hp *= DIFFS[save.diff][2]; f.max *= DIFFS[save.diff][2];
-  if (k === 'sub') f.g.scale.set(0.8, 0.3, 1);
-  if (k === 'usub') { f.g.scale.set(0.85, 0.5, 1); f.subU = true; f.depth = -rnd(12, 24); f.dt = f.depth; f.reload = 4; }
+  if (k === 'sub') f.g.scale.set(0.9, 0.85, 1);
+  if (k === 'usub') { f.g.scale.set(0.9, 0.85, 1); f.subU = true; f.depth = -rnd(12, 24); f.dt = f.depth; f.reload = 4; }
   if (k === 'boss') f.g.scale.multiplyScalar(1.25);
   return f;
 }
@@ -4470,6 +4513,16 @@ function animate() {
       const err = Math.min(Math.abs(a0), Math.abs(a1));
       if ((a0 * a1 <= 0 && Math.abs(a0 - a1) < 1 || err < tol) && err < best) { best = err; tgtShip = f; aimD = Math.hypot(lx2, lz2); }
     }
+    // ロック中は照準を赤くし、敵潜水艦の深度をゲージに表示
+    $('#cross').classList.toggle('locked', !!tgtShip);
+    const enemyDepthLine = $('#dgEnemy');
+    if (player.sub && tgtShip && tgtShip.subU && !tgtShip.sink && Number.isFinite(tgtShip.depth)) {
+      enemyDepthLine.style.display = 'block';
+      enemyDepthLine.style.top = clamp(-tgtShip.depth / 36, 0, 1) * 100 + '%';
+    } else {
+      enemyDepthLine.style.display = 'none';
+    }
+
     if (tgtShip) {
       tgtPoint.set(camera.position.x + Math.sin(cy) * aimD, 0, camera.position.z + Math.cos(cy) * aimD);
     } else if (fwd.y < -0.004 && camera.position.y > 0) {
@@ -4602,25 +4655,34 @@ function animate() {
   }
 }
 
-setPlayer(selShip);
-animate();
+// 選択艦を初期化する前に補正する
+if (cost(selShip)) selShip = 'nagato';
 
+// 画面サイズ変更に合わせてカメラと各レンダリングバッファを更新
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   if (composer) {
-    try { composer.setSize(innerWidth, innerHeight); } catch (e) {}
+    try { composer.setSize(innerWidth, innerHeight); } catch (e) {
+      console.warn('Composer resize skipped:', e);
+    }
   }
   if (bloomPass) {
-    try { bloomPass.setSize(innerWidth, innerHeight); } catch (e) {}
+    try { bloomPass.setSize(innerWidth, innerHeight); } catch (e) {
+      console.warn('Bloom resize skipped:', e);
+    }
   }
   if (ssaoPass) {
-    try { ssaoPass.setSize(innerWidth, innerHeight); } catch (e) {}
+    try { ssaoPass.setSize(innerWidth, innerHeight); } catch (e) {
+      console.warn('SSAO resize skipped:', e);
+    }
   }
 });
+
 setupExtras();
-if (cost(selShip)) selShip = 'nagato';
+setPlayer(selShip);
+animate();
 
 </script>
 </body>
