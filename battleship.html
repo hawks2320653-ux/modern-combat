@@ -305,15 +305,18 @@ body.submode #depthGauge{display:block;position:fixed;right:calc(130px + env(saf
 #quickCombat #ammo{color:#ffe078;border-color:rgba(255,210,74,.78)}
 #quickCombat #dc{color:#9ff0b0;border-color:rgba(120,255,170,.68)}
 #quickCombat button:active{transform:scale(.96);filter:brightness(1.2)}
+#quickCombat #smk{color:#dfe8ee}
+#quickCombat #ult{color:#ffb36b;border-color:rgba(255,150,70,.7)}
+#quickCombat #ult.on{background:#c2410c;color:#fff}
 body.submode #quickCombat{display:none}
-.tr #pause{
+#pause{
   display:inline-flex;align-items:center;justify-content:center;
   width:36px;height:30px;margin:5px 0 0 auto;padding:0;
   border-radius:9px;border:1px solid rgba(255,255,255,.58);
   background:rgba(30,55,70,.94);color:#fff;font-size:17px;font-weight:900;
   pointer-events:auto;cursor:pointer
 }
-.tr #pause:active{background:#426b82;transform:scale(.95)}
+#pause:active{background:#426b82;transform:scale(.95)}
 #cross{transition:border-color .12s,box-shadow .12s}
 #cross.locked{
   border:2px solid #ff4545;
@@ -329,12 +332,13 @@ body.submode #quickCombat{display:none}
 @media(max-width:600px){
   #quickCombat{right:10px;bottom:calc(350px + env(safe-area-inset-bottom,0px));gap:6px}
   #quickCombat button{min-width:80px;height:43px;font-size:11px}
-  .tr #pause{width:34px;height:28px}
+  #pause{width:34px;height:28px}
 }
 @media(max-height:520px){
   #quickCombat{bottom:calc(205px + env(safe-area-inset-bottom,0px))}
 }
 
+#pause{position:fixed;z-index:8;right:140px;top:calc(env(safe-area-inset-top,0px) + 12px);margin:0;width:44px;height:40px;pointer-events:auto;touch-action:manipulation}
 </style>
 <script type="importmap">
 {
@@ -388,7 +392,7 @@ body.submode #quickCombat{display:none}
     <div id="wave" style="color:#ffd866;letter-spacing:.08em">WAVE 1</div>
     <div id="foes">敵艦 0</div>
     <div id="score" style="color:#9fd4ec">SCORE 0</div>
-    <button type="button" id="pause" aria-label="一時停止" title="一時停止">⏸</button>
+    
   </div>
   <canvas id="radar" width="232" height="232"></canvas>
   <div id="cross"></div>
@@ -428,10 +432,13 @@ body.submode #quickCombat{display:none}
   <button data-key="KeyW">加速</button><button data-key="KeyS">減速</button>
   <button data-key="ArrowUp">上昇</button><button data-key="ArrowDown">下降</button>
 </div>
+<button type="button" id="pause" aria-label="一時停止" title="一時停止">⏸</button>
 <div class="look" id="look"></div>
 <div id="quickCombat">
   <button type="button" id="ammo">弾：徹甲弾</button>
   <button type="button" id="dc">応急修理</button>
+  <button type="button" id="smk">煙幕</button>
+  <button type="button" id="ult">斉射 0%</button>
 </div>
 <div class="tb">
   <button type="button" id="fire">主砲 <small>MAIN BATTERY</small></button>
@@ -483,7 +490,14 @@ body.submode #quickCombat{display:none}
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
     </div></details><details class="sec" id="secShop"><summary>強化・実績</summary><div class="sbody"><div id="shop" style="margin-top:10px"><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
-    </div></details><details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
+    </div></details><details class="sec" id="secGear"><summary>艤装ガチャ</summary><div class="sbody">
+<p id="gPt" style="margin:8px 0 0;font-weight:900;color:#ffd866"></p>
+<button type="button" class="btn" id="g1">1回引く（500pt）</button>
+<button type="button" class="btn" id="g10">10連（4500pt・SR以上1つ確定）</button>
+<p style="font-size:11px;color:#93c5dc">排出率 N 60% / R 25% / SR 12% / SSR 3%。同じ艤装はLvアップ（最大5、超えた分は200pt還元）。装備は3つまで、タップで付け外し。</p>
+<div id="gRes" role="status" style="font-size:13px;line-height:1.8;white-space:pre-line"></div>
+<div id="gInv"></div>
+</div></details><details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
       <div style="font-size:11px;color:#93c5dc;margin-top:14px;font-weight:700">オンライン（2人）　艦を選んでから</div>
       <button type="button" class="btn" id="netHost">部屋を作る（対戦）</button>
       <button type="button" class="btn" id="netCoop">部屋を作る（協力してAI艦隊と戦う）</button>
@@ -2421,6 +2435,31 @@ function inShip(s, p) {
 }
 
 let combo = 0, lastKill = -99;
+let smokeT = 0, smokeCd = 0, gauge = 0, armed = false, ultT = 0, weakHit = false, weakAt = 0;
+function useSmoke() {
+  if (!started || over || paused || userPause || !player || player.sink) return;
+  if (foeShip) return toast('煙幕はオンラインでは使えません', 1.2);
+  if (smokeCd > 0) return toast(`煙幕は あと${Math.ceil(smokeCd)}秒`, 1);
+  smokeT = 8; smokeCd = 35 * (1 - gear('smk')); toast('煙幕展開！ 敵の照準が乱れる', 1.6);
+}
+function useUlt() {
+  if (!started || over || paused || userPause || !player?.tur.length) return;
+  if (gauge < 100) return toast('斉射ゲージが足りません（命中で貯まる）', 1.2);
+  armed = true; toast('全主砲斉射 準備完了！ 次の主砲が強力に', 1.8);
+}
+$('#smk').onclick = useSmoke; $('#ult').onclick = useUlt;
+addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyJ') useSmoke(); if (!e.repeat && e.code === 'KeyR') useUlt(); });
+// 弱点判定：横腹は大ダメージ、正面・後方への徹甲弾は跳弾
+function weakFactor(q, sh, p) {
+  weakHit = false;
+  if (!q.own || !q.ammo || q.torpedo || q.airBullet || sh.kind === 'air') return 1;
+  const side = Math.abs(q.vx * Math.cos(sh.h) - q.vz * Math.sin(sh.h)) / (Math.hypot(q.vx, q.vz) || 1);
+  const mid = Math.abs((p.x - sh.x) * Math.sin(sh.h) + (p.z - sh.z) * Math.cos(sh.h)) < sh.L * 0.18;
+  const say = m => { if (tt - weakAt > 2) { weakAt = tt; toast(m, 1); } };
+  if (side > 0.8) { weakHit = mid; say('横腹に直撃！'); return 1.5; }
+  if (side < 0.45 && q.ammo === 'ap') { say('跳弾…横腹を狙え'); return 0.45; }
+  return 1;
+}
 let conn = null, foeShip = null, netMode = 'duel', isHost = false, waiting = false, myReady = false, mateReady = false, uid = 0;
 const coop = () => !!foeShip && netMode !== 'duel';
 const crew = () => !!foeShip && netMode === 'crew';
@@ -2440,11 +2479,11 @@ function dmgShip(s, n, x, y, z) {
     if (s.hp <= 0) { s.sink = 0.001; toast(`${s.type}が沈没…`, 2); }
     return;
   }
-  if (s === player) { n *= (1 - 0.06 * save.armor) * DIFFS[save.diff][1]; stats.dmgIn += n; stats.waveDmg += n; }
+  if (s === player) { n *= (1 - 0.06 * save.armor) * (1 - gear('def')) * DIFFS[save.diff][1]; stats.dmgIn += n; stats.waveDmg += n; }
   else if (hitAmmo) {
     const small = s.type === '潜水艦' || s.L < 100;
     n *= hitAmmo === 'ap' ? (small ? 0.8 : 1.35) : hitAmmo === 'he' ? (small ? 1.4 : 0.9) : 0.4;
-    n *= 1 + 0.08 * save.gun;
+    n *= (1 + 0.08 * save.gun) * (1 + gear('atk'));
     if (hitAmmo === 'he' && Math.random() < 0.3) s.burn = 6;
   }
   if (s.remote) {
@@ -2452,7 +2491,7 @@ function dmgShip(s, n, x, y, z) {
     if (coop() && !isHost) netSend({ t: 'hit', id: s.id, n });
     return;
   }
-  if (s !== player && n >= 20 && Math.random() < 0.06) {
+  if (s !== player && n >= 20 && Math.random() < (weakHit ? 0.15 : 0.03)) {
     n *= 3; toast('クリティカル！ 弾薬庫誘爆', 1.6);
     boom(s.x, s.g.position.y + s.H * 2, s.z, 16);
   }
@@ -2462,6 +2501,10 @@ function dmgShip(s, n, x, y, z) {
     if (ux < -0.55) { if (s.dm.rud < 0.3 && s.dm.rud + k >= 0.3 && s === player) toast('舵が損傷！ 旋回力低下', 1.6); s.dm.rud = Math.min(0.7, s.dm.rud + k); }
     else if (ux < 0.25) { if (s.dm.eng < 0.3 && s.dm.eng + k >= 0.3 && s === player) toast('機関損傷！ 速力低下', 1.6); s.dm.eng = Math.min(0.65, s.dm.eng + k); s.spd = s.spd0 * (1 - s.dm.eng); }
     else if (ux > 0.5 && Math.random() < 0.3) s.burn = 5;
+    if (s.kind !== 'air' && (n >= 150 || Math.random() < 0.12)) {
+      if (s === player && !(s.flood > 0)) toast('浸水発生！ 応急修理を', 1.6);
+      s.flood = 8; s.spd = s.spd0 * (1 - s.dm.eng) * 0.75;
+    }
     for (const t of [...(s.tur || [])]) {
       if (t.dead) continue;
       const wp = t.g.getWorldPosition(new THREE.Vector3());
@@ -2477,9 +2520,9 @@ function dmgShip(s, n, x, y, z) {
   } else if (s.hp <= 0) {
     s.sink = 0.001;
     combo = tt - lastKill < 20 ? combo + 1 : 1; lastKill = tt;
-    score += s.pts * combo;
+    const got = Math.round(s.pts * combo * (1 + gear('pts'))); score += got;
     highlight(s);
-    toast(`${s.type}撃沈！ +${s.pts * combo}${combo > 1 ? '（' + combo + '連続）' : ''}`, 1.8);
+    toast(`${s.type}撃沈！ +${got}${combo > 1 ? '（' + combo + '連続）' : ''}`, 1.8);
     boom(s.x, s.g.position.y + 8, s.z, s.L * 0.12);
   }
 }
@@ -2878,7 +2921,7 @@ function updHoming(dt) {
   }
 }
 function updShells(dt) {
-  updShellsRaw(dt * (cine && !foeShip && cine.s.vy < 0 ? 0.4 : 1));
+  updShellsRaw(dt * (!foeShip && (ultT > 0 || (cine && cine.s.vy < 0)) ? 0.4 : 1));
   islandPhysics();
   subTorpHit();
   hitAmmo = null;
@@ -2911,7 +2954,10 @@ function updShellsRaw(dt) {
       if (!sh || sh.sink) continue;
       const contact = s.torpedo ? inTorpedoHitbox(sh, p) : inShip(sh, p);
       if (contact) {
-        dmgShip(sh, s.dmg, p.x, p.y, p.z);
+        const wf = weakFactor(s, sh, p);
+        if (s.own && s.ammo && !s.ult) gauge = Math.min(100, gauge + s.dmg / 12 * (1 + gear('ult')));
+        dmgShip(sh, s.dmg * wf, p.x, p.y, p.z);
+        weakHit = false;
         if (s.torpedo) {
           splash(p.x, p.z, 13);
           for (const nearby of list) {
@@ -3323,7 +3369,7 @@ function killTurret(s, t, wp) {
 function repair() {
   if (!player || player.sink || over) return;
   if (dcCd > 0) return toast(`応急修理は あと${Math.ceil(dcCd)}秒`, 1);
-  dcCd = 30; player.burn = 0;
+  dcCd = 30 * (1 - gear('rep')); player.burn = 0; player.flood = 0;
   if (player.dm) { player.dm.eng = player.dm.rud = 0; player.spd = player.spd0; }
   const t = player.tur.find(q => q.dead);
   if (t) { t.dead = false; t.hp = 260; t.g.visible = true; }
@@ -3355,6 +3401,56 @@ let ammoLeft = [...AMMOCAP];
 let userPause = false, mg = null, lockWas = false;
 let warnT = 0, ammo = 0, hitAmmo = null, cine = null, cineOn = false, cineAt = -99, banked = 0, weather = -1;
 const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, musashi: 6500, uboat: 0, i400: 4200, type21: 2600, seijaku: 8000, montana: 5000 };
+const RARE = [['N', '#cfd8dc', 60], ['R', '#6ec6ff', 25], ['SR', '#d59bff', 12], ['SSR', '#ffd24a', 3]];
+const STAT = { atk: '主砲威力', def: '被ダメ軽減', rl: '装填速度', rep: '修理の待機短縮', smk: '煙幕の待機短縮', pts: '撃沈ポイント', ult: '斉射ゲージ上昇' };
+// id: [名前, レア度, 効果, Lv1の値]
+const GEAR = {
+  a1: ['改良徹甲弾', 0, 'atk', .04], d1: ['追加装甲板', 0, 'def', .03], r1: ['装填補助機', 0, 'rl', .04],
+  m1: ['熟練応急班', 1, 'rep', .10], s1: ['新型発煙装置', 1, 'smk', .10], p1: ['戦果記録係', 1, 'pts', .08],
+  a2: ['長砲身主砲', 2, 'atk', .10], d2: ['傾斜装甲', 2, 'def', .08], r2: ['自動装填装置', 2, 'rl', .10],
+  u1: ['砲術長の秘伝書', 3, 'ult', .25], a3: ['超弩級主砲', 3, 'atk', .18], d3: ['不沈の装甲帯', 3, 'def', .14]
+};
+const gVal = id => GEAR[id][3] * (1 + 0.2 * (save.gi[id] - 1));
+const gear = k => save.eq.reduce((n, id) => n + (GEAR[id][2] === k ? gVal(id) : 0), 0);
+function gearRoll(min) {
+  const pool = RARE.map((r, i) => i >= min ? r[2] : 0);
+  let x = Math.random() * pool.reduce((a, b) => a + b, 0), rank = min;
+  for (let i = min; i < 4; i++) { x -= pool[i]; if (x < 0) { rank = i; break; } }
+  const ids = Object.keys(GEAR).filter(k => GEAR[k][1] === rank);
+  return ids[Math.floor(Math.random() * ids.length)];
+}
+function gearPull(n) {
+  const c = n === 10 ? 4500 : 500;
+  if (save.pt < c) { $('#gRes').textContent = `ポイントが足りません（${save.pt} / ${c}）`; return; }
+  save.pt -= c;
+  const got = Array.from({ length: n }, () => gearRoll(0));
+  if (n === 10 && !got.some(id => GEAR[id][1] >= 2)) got[9] = gearRoll(2);
+  const lines = got.map(id => {
+    const g = GEAR[id], lv = save.gi[id] || 0;
+    let tag = 'NEW';
+    if (lv >= 5) { save.pt += 200; tag = '200pt還元'; }
+    else { save.gi[id] = lv + 1; if (lv) tag = `Lv${lv + 1}`; else if (save.eq.length < 3) { save.eq.push(id); tag = 'NEW・装備'; } }
+    return `【${RARE[g[1]][0]}】${g[0]}　${tag}`;
+  });
+  $('#gRes').textContent = lines.join('\n');
+  store(); shopUI();
+}
+function gearUI() {
+  $('#gPt').textContent = `戦果ポイント ${save.pt}　装備 ${save.eq.length}/3`;
+  $('#gInv').replaceChildren(...Object.keys(save.gi).sort((a, b) => GEAR[b][1] - GEAR[a][1]).map(id => {
+    const g = GEAR[id], on = save.eq.includes(id), b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn';
+    b.textContent = `${on ? '✓ ' : ''}【${RARE[g[1]][0]}】${g[0]} Lv${save.gi[id]}　${STAT[g[2]]} +${Math.round(gVal(id) * 100)}%`;
+    b.style.cssText = `background:${on ? '#1d4f6b' : '#0c2230'};color:${RARE[g[1]][1]};border:1px solid ${RARE[g[1]][1]};letter-spacing:0;font-size:12px`;
+    b.onclick = () => {
+      if (on) save.eq = save.eq.filter(k => k !== id);
+      else if (save.eq.length < 3) save.eq.push(id);
+      else { $('#gRes').textContent = '装備は3つまで。先にどれか外してください。'; return; }
+      store(); gearUI();
+    };
+    return b;
+  }));
+}
 let save = { pt: 0, own: [], gun: 0, armor: 0, diff: 1, q: 1, map: 1 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}')); } catch (e) {}
 function sanitizeSave() {
@@ -3368,12 +3464,16 @@ function sanitizeSave() {
   if (![0,1,2,3,4].includes(+save.ms)) save.ms = 0; else save.ms = +save.ms;
   if (!['fleet','sub'].includes(save.mode)) save.mode = 'fleet';
   save.own = [...new Set(save.own.filter(k => Object.prototype.hasOwnProperty.call(COST, k)))];
+  const gi = {};
+  for (const k of Object.keys(GEAR)) { const lv = Math.floor(+save.gi?.[k]); if (lv > 0) gi[k] = Math.min(5, lv); }
+  save.gi = gi;
+  save.eq = [...new Set(Array.isArray(save.eq) ? save.eq : [])].filter(k => Object.hasOwn(gi, k)).slice(0, 3);
 }
 sanitizeSave();
 const store = () => { try { localStorage.setItem('irontide', JSON.stringify(save)); } catch (e) {} };
 const cost = k => save.own.includes(k) ? 0 : COST[k] ?? 1500;
 function shopUI() {
-  achUI();
+  achUI(); gearUI();
   $('#pt').textContent = `戦果ポイント ${save.pt}`;
   for (const [id, key, label] of [['upGun', 'gun', '主砲強化'], ['upArmor', 'armor', '装甲強化']])
     $('#' + id).textContent = save[key] >= 5 ? `${label} 最大` : `${label} Lv${save[key]}→${save[key] + 1}（${1000 * (save[key] + 1)}）`;
@@ -3403,6 +3503,7 @@ function setupExtras() {
   $('#ammo').onclick = cycleAmmo;
   $('#cine').onclick = () => { cineOn = !cineOn; cine = null; $('#cine').textContent = '着弾カメラ ' + (cineOn ? 'ON' : 'OFF'); };
   addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) cycleAmmo(); });
+  $('#g1').onclick = () => gearPull(1); $('#g10').onclick = () => gearPull(10);
   shopUI(); setupOpts(); ammoUI(); setupPause(); loMark(); setupSaveBox();
   for (const b of document.querySelectorAll('[data-md]')) b.onclick = () => { save.mode = b.dataset.md; store(); modeApply(); };
   modeApply();
@@ -3435,7 +3536,7 @@ function setPause(v) {
 }
 function showTut(v) {
   $('#tut').style.display = v ? 'grid' : 'none';
-  if (v) { $('#tutBody').innerHTML = subMode() ? SUBHELP : $('#hint').innerHTML + '<br>Q：弾種　B：艦隊命令　V：応急修理　P：一時停止　X：ロケット弾（航空機搭乗中）　N：潜航・浮上（潜水艦）<br>画面上のボタンでも操作できます。'; userPause = true; }
+  if (v) { $('#tutBody').innerHTML = subMode() ? SUBHELP : $('#hint').innerHTML + '<br>Q：弾種　B：艦隊命令　V：応急修理　J：煙幕　R：必殺の一斉射　P：一時停止　X：ロケット弾（航空機搭乗中）　N：潜航・浮上（潜水艦）<br>画面上のボタンでも操作できます。'; userPause = true; }
   else { userPause = $('#pausemenu').style.display === 'grid'; if (subMode()) save.stut = 1; else save.tut = 1; store(); }
 }
 function setupPause() {
@@ -3549,8 +3650,18 @@ function updWorld(dt) {
     if (!q.own && !q.ghost && warnT <= 0 && Math.hypot(p.x - player.x, p.z - player.z) < 320) { warnT = 3; toast('⚠ 魚雷接近！ 回避せよ', 1.6); }
   }
   const dm = player.dm || { eng: 0, rud: 0 }, dead = player.tur.filter(q => q.dead).length;
-  $('#dmgst').textContent = [dm.eng > 0.05 ? '機関損傷' : '', dm.rud > 0.05 ? '舵損傷' : '', dead ? `砲塔損失${dead}` : '', player.burn > 0 ? '火災' : '', dcCd > 0 ? `修理待機${Math.ceil(dcCd)}s` : '修理可'].filter(Boolean).join('　');
+  $('#dmgst').textContent = [dm.eng > 0.05 ? '機関損傷' : '', dm.rud > 0.05 ? '舵損傷' : '', dead ? `砲塔損失${dead}` : '', player.burn > 0 ? '火災' : '', player.flood > 0 ? '浸水' : '', dcCd > 0 ? `修理待機${Math.ceil(dcCd)}s` : '修理可'].filter(Boolean).join('　');
   if (score > banked) { save.pt += score - banked; banked = score; store(); }
+  ultT -= dt; smokeT -= dt; smokeCd = Math.max(0, smokeCd - dt);
+  if (smokeT > 0 && Math.random() < dt * 14) puff(player.x + rnd(-25, 25), 8, player.z + rnd(-25, 25), 0, 1.5, 0, 3.5, 14, 34, 0xb8c0c6, 0.75, false);
+  $('#smk').textContent = smokeCd > 0 ? `煙幕 ${Math.ceil(smokeCd)}s` : '煙幕';
+  $('#ult').textContent = armed ? '斉射 準備' : gauge >= 100 ? '斉射 OK' : `斉射 ${Math.floor(gauge)}%`;
+  $('#ult').classList.toggle('on', gauge >= 100);
+  for (const f of [player, ...foes]) {
+    if (!(f.flood > 0) || f.sink || f.remote) continue;
+    f.flood -= dt; f.hp = Math.max(1, f.hp - 5 * dt);
+    if (f.flood <= 0) f.spd = f.spd0 * (1 - (f.dm?.eng || 0));
+  }
   for (const f of foes) {
     if (!(f.burn > 0) || f.sink || f.remote) continue;
     f.burn -= dt; f.hp = Math.max(1, f.hp - 9 * dt);
@@ -3674,6 +3785,7 @@ function fire() {
   const own = shells.slice(n0).filter(q => !q.airBullet);
   for (const q of own) q.ammo = AMMO[ammo][0];
   if (own.length) { ammoLeft[ammo]--; ammoUI(); }
+  if (armed && own.length && !flightMode) { for (const q of own) { q.dmg *= 2.5; q.ult = true; } armed = false; gauge = 0; ultT = 1.2; }
   if (own.length && cineOn && !cine && tgtShip && tt - cineAt > 12) { cineAt = tt; cine = { s: own[0], t: 0, end: 0, p: new THREE.Vector3() }; }
 }
 function fireRaw() {
@@ -3907,7 +4019,7 @@ function enemyAI(s, dt) {
     const t = d / 145;
     const px = tg.x + (tg.vx || 0) * t, pz = tg.z + (tg.vz || 0) * t;
     for (const m of muzzles(s)) {
-      launch(m, px, pz, false, d * 0.05, s.dmg, 142);
+      launch(m, px, pz, false, d * (smokeT > 0 ? 0.28 : 0.05), s.dmg, 142);
       puff(m.x, m.y, m.z, 0, 2, 0, 1, 3, 8, 0xffcc88, 0.7, true);
     }
   }
@@ -4407,7 +4519,7 @@ function animate() {
       player.vz = (player.z - oz) / dt;
       if (crew() && !isHost) { player.x = foeShip.x; player.z = foeShip.z; player.h = foeShip.h; player.v = foeShip.v; player.vx = foeShip.vx; player.vz = foeShip.vz; }
 
-      pReload = Math.max(0, pReload - dt);
+      pReload = Math.max(0, pReload - dt * (1 + gear('rl')));
       airReload = Math.max(0, airReload - dt);
       aimTurrets(dt);
       updAir(dt);
@@ -4467,6 +4579,7 @@ function animate() {
     place(player, dt);
     for (const f of foes) {
       place(f, dt);
+      if (!f.sink && f.flood > 0 && f.kind !== 'air') f.g.rotation.z += (f.id % 2 ? 1 : -1) * 0.12;
       if (f.sink > 0 && f.kind !== 'air') f.g.rotation.z = (f.id % 2 ? 1 : -1) * Math.min(1, f.sink * 1.5) * 0.7;
       if (f.kind === 'air') { f.g.position.y = (f.id % 3 === 2 ? lerp(f.g.position.y || 45, flightMode ? clamp(flightY, 15, 120) : 45, dt * 1.5) : f.id % 3 === 0 ? 12 : 45) * (1 - Math.min(1, f.sink || 0)); f.g.rotation.set(0, f.h, 0); }
     }
