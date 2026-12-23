@@ -339,6 +339,41 @@ body.submode #quickCombat{display:none}
 }
 
 #pause{position:fixed;z-index:8;right:140px;top:calc(env(safe-area-inset-top,0px) + 12px);margin:0;width:44px;height:40px;pointer-events:auto;touch-action:manipulation}
+#gOpen{display:block;width:100%;margin:12px 0;padding:12px;border:2px solid #ffd24a;border-radius:12px;background:linear-gradient(110deg,#3a2200,#a86b00 45%,#3a2200);background-size:200% 100%;color:#fff3c4;font:900 26px/1.3 serif;letter-spacing:.2em;box-shadow:0 0 18px rgba(255,200,60,.55);animation:gsh 3s linear infinite;cursor:pointer}
+#gOpen small{display:block;font:700 11px/1.6 sans-serif;letter-spacing:.1em}
+@keyframes gsh{to{background-position:-200% 0}}
+#gacha{display:none;position:fixed;inset:0;z-index:20;overflow-y:auto;background:radial-gradient(circle at 50% 0,#3b2a0c,#07121c 60%);color:#eef6fb;text-align:center;pointer-events:auto}
+#gacha.on{display:block}
+#gacha .gbox{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 30px)}
+#gacha h2{margin:6px 0;font:900 30px serif;letter-spacing:.3em;color:#ffd24a;text-shadow:0 0 14px #c98a00}
+#gacha button{cursor:pointer;font-weight:900;border-radius:10px}
+#gClose{display:block;background:#12293a;color:#fff;border:1px solid #6b8ba0;padding:8px 14px}
+#gPt{color:#ffd866;font-weight:900;font-size:17px}
+#gCards{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;min-height:96px}
+.gc{min-height:92px;padding:6px 3px;border:2px solid;border-radius:8px;background:#0c1d2b;font-size:11px;font-weight:700;display:flex;flex-direction:column;justify-content:center;gap:4px;animation:gin .45s both}
+.gc b{font-size:18px}.gc.hi{box-shadow:0 0 14px currentColor}
+@keyframes gin{from{opacity:0;transform:rotateY(90deg) scale(1.4)}}
+.gbtns{display:flex;gap:10px}.gbtns button{flex:1;padding:14px 6px;font-size:19px;color:#211500;border:0;background:linear-gradient(#ffe28a,#d99400)}
+.gbtns small{display:block;font-size:11px}.gbtns button:disabled{opacity:.45}
+.gnote{font-size:11px;color:#93c5dc}
+#gInv{display:grid;gap:6px}#gInv button{padding:10px}
+#cutin{display:none;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.88);overflow:hidden;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto}
+#cutin.on{display:flex;animation:flash .5s}
+#cutin .band{width:130%;transform:rotate(-7deg);padding:26px 0;text-align:center;background:linear-gradient(90deg,#7a1500,#ffb300,#fff2b0,#ffb300,#7a1500);border-block:5px solid #fff;color:#2a1000;animation:slide .55s cubic-bezier(.1,.9,.2,1) both}
+#cutin span{display:block;font:italic 900 min(22vw,110px)/1 serif;color:#fff;text-shadow:0 0 20px #c40000,4px 4px 0 #7a1500}
+#cutin b{display:block;font:900 min(9vw,44px) serif}#cutin em{font-style:normal;font-weight:900}
+#cutin p{color:#fff;margin-top:50px}
+@keyframes flash{from{background:#fff}}
+@keyframes slide{from{transform:translateX(-110%) rotate(-7deg)}}
+@media(prefers-reduced-motion:reduce){#gOpen,.gc,#cutin.on,#cutin .band{animation:none}}
+#sonar{display:none;position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);top:34%;width:110px;height:143px;z-index:4;pointer-events:none}
+body.submode #sonar{display:block}
+body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;top:55.5%;border-top:2px dashed #ffb36b}
+#peri{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center}
+#peri div{position:absolute;inset:0;background:linear-gradient(#cfe 0 0) center/1px 60vmin no-repeat,linear-gradient(#cfe 0 0) center/60vmin 1px no-repeat,radial-gradient(circle,transparent 0 32vmin,#000 33vmin)}
+#peri b{position:relative;margin-top:44vmin;font:900 28px serif;color:#ffd36b;text-shadow:0 2px 8px #000}
+#peri.on{animation:peri 1.8s both}
+@keyframes peri{0%{opacity:0;transform:scale(1.5)}15%,75%{opacity:1;transform:none}100%{opacity:0}}
 </style>
 <script type="importmap">
 {
@@ -370,7 +405,9 @@ body.submode #quickCombat{display:none}
 <div id="caption" style="position:fixed;left:0;right:0;top:38%;text-align:center;color:#e8f4f8;font:500 22px/1.9 'Hiragino Mincho ProN',serif;letter-spacing:.18em;text-shadow:0 2px 14px #000;background:linear-gradient(90deg,transparent,rgba(0,10,16,.55) 20%,rgba(0,10,16,.55) 80%,transparent);padding:18px 0;opacity:0;pointer-events:none;z-index:9"></div>
 <div id="subbtns"></div>
 <div id="subhud"><div class="sh-row"><span>騒音</span><div class="sh-bar"><i id="shNoise"></i></div></div><div class="sh-row"><span>魚雷</span><div id="shTubes"></div><b id="shRl">READY</b></div></div>
-<div id="depthGauge"><div class="dg-lbl">深度</div><div class="dg-track"><i class="dg-m">0</i><i class="dg-m" style="top:33%">12</i><i class="dg-m" style="top:66%">24</i><i class="dg-m" style="top:100%">36</i><b id="dgTgt"></b><b id="dgEnemy"></b><b id="dgNow"></b></div><div id="dgTxt">0m</div></div>
+<div id="depthGauge"><div class="dg-lbl">深度</div><div id="airTxt" style="position:absolute;top:-20px;right:0;white-space:nowrap;font:900 11px system-ui"></div><div class="dg-track"><i class="dg-m">0</i><i class="dg-m" style="top:33%">12</i><i class="dg-m" style="top:66%">24</i><i class="dg-m" style="top:100%">36</i><b id="dgTgt"></b><b id="dgEnemy"></b><b id="dgNow"></b></div><div id="dgTxt">0m</div></div>
+<canvas id="sonar" width="132" height="172"></canvas>
+<div id="peri"><div></div><b id="periName"></b></div>
 <div id="contacts" style="position:fixed;inset:0;pointer-events:none;z-index:4;display:none"></div>
 <div id="banner" style="position:fixed;left:0;right:0;top:30%;text-align:center;font:900 34px system-ui;color:#ffd36b;text-shadow:0 2px 12px #000;opacity:0;pointer-events:none;z-index:6;letter-spacing:.15em"></div>
 <div id="mis" style="position:fixed;left:0;right:0;top:calc(126px + env(safe-area-inset-top,0px));text-align:center;color:#9fe8ff;font:700 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5"></div>
@@ -433,6 +470,18 @@ body.submode #quickCombat{display:none}
   <button data-key="ArrowUp">上昇</button><button data-key="ArrowDown">下降</button>
 </div>
 <button type="button" id="pause" aria-label="一時停止" title="一時停止">⏸</button>
+<div id="gacha" role="dialog" aria-label="艤装ガチャ"><div class="gbox">
+<button type="button" id="gClose">✕ 戻る</button>
+<h2>艤装工廠</h2>
+<p id="gPt"></p>
+<div id="gCards" aria-live="polite"></div>
+<p id="gRes" role="status"></p>
+<div class="gbtns"><button type="button" id="g1">1回建造<small>500pt</small></button><button type="button" id="g10">10連建造<small>4500pt・SR以上確定</small></button></div>
+<p class="gnote">N 60% / R 25% / SR 12% / SSR 3%　重複はLvアップ（最大5、超過は200pt還元）</p>
+<h3>保有艤装（タップで装備・3つまで）</h3>
+<div id="gInv"></div>
+</div></div>
+<div id="cutin"><div class="band"><span>SSR</span><b id="cutName"></b><em id="cutStat"></em></div><p>タップで次へ</p></div>
 <div class="look" id="look"></div>
 <div id="quickCombat">
   <button type="button" id="ammo">弾：徹甲弾</button>
@@ -490,14 +539,8 @@ body.submode #quickCombat{display:none}
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
     </div></details><details class="sec" id="secShop"><summary>強化・実績</summary><div class="sbody"><div id="shop" style="margin-top:10px"><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
-    </div></details><details class="sec" id="secGear"><summary>艤装ガチャ</summary><div class="sbody">
-<p id="gPt" style="margin:8px 0 0;font-weight:900;color:#ffd866"></p>
-<button type="button" class="btn" id="g1">1回引く（500pt）</button>
-<button type="button" class="btn" id="g10">10連（4500pt・SR以上1つ確定）</button>
-<p style="font-size:11px;color:#93c5dc">排出率 N 60% / R 25% / SR 12% / SSR 3%。同じ艤装はLvアップ（最大5、超えた分は200pt還元）。装備は3つまで、タップで付け外し。</p>
-<div id="gRes" role="status" style="font-size:13px;line-height:1.8;white-space:pre-line"></div>
-<div id="gInv"></div>
-</div></details><details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
+    </div></details><button type="button" id="gOpen"><small>戦果ポイントで引く</small>艤装ガチャ<small>SSR 超弩級艤装 排出中</small></button>
+<details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
       <div style="font-size:11px;color:#93c5dc;margin-top:14px;font-weight:700">オンライン（2人）　艦を選んでから</div>
       <button type="button" class="btn" id="netHost">部屋を作る（対戦）</button>
       <button type="button" class="btn" id="netCoop">部屋を作る（協力してAI艦隊と戦う）</button>
@@ -2484,6 +2527,10 @@ function dmgShip(s, n, x, y, z) {
     const small = s.type === '潜水艦' || s.L < 100;
     n *= hitAmmo === 'ap' ? (small ? 0.8 : 1.35) : hitAmmo === 'he' ? (small ? 1.4 : 0.9) : 0.4;
     n *= (1 + 0.08 * save.gun) * (1 + gear('atk'));
+    if (player?.sub && !foeShip && n >= 150 && (!(s.alert > 0) || tt - s.ambush < 1.5)) {
+      if (!(tt - s.ambush < 1.5)) { s.ambush = tt; showBanner('奇襲！ ダメージ2倍'); }
+      n *= 2; s.alert = 7; s.last = { x: player.x, z: player.z };
+    }
     if (hitAmmo === 'he' && Math.random() < 0.3) s.burn = 6;
   }
   if (s.remote) {
@@ -2611,7 +2658,7 @@ function uwBoom(x, y, z) {
 function updHidFlags(p) {
   for (const f of foes) {
     if (!f.subU) continue;
-    f.hid = f.depth < -3 && !f.sink && Math.hypot(f.x - p.x, f.z - p.z) > 520 && !(f.reveal > 0);
+    f.hid = f.depth < -3 && !f.sink && Math.hypot(f.x - p.x, f.z - p.z) > (acrossLayer(p.depth, f.depth) ? 300 : 520) && !(f.reveal > 0);
     f.reveal = Math.max(0, (f.reveal || 0) - 1 / 60);
     f.g.visible = !f.hid;
   }
@@ -2643,7 +2690,7 @@ function usubShell(s, a) {
 }
 function usubAI(s, dt) {
   s.depth += clamp((s.dt ?? s.depth) - s.depth, -5 * dt, 5 * dt);
-  const dp = player.depth < -3, rr = (!dp ? 1300 : 160 + 480 * clamp(player.noise || 0, 0, 1.6)) * (dp ? (player.silent ? 0.5 : 1) * (player.quiet || 1) : 1);
+  const dp = player.depth < -3, rr = (!dp ? 1300 : 160 + 480 * clamp(player.noise || 0, 0, 1.6)) * (dp ? (player.silent ? 0.5 : 1) * (player.quiet || 1) : 1) * (acrossLayer(player.depth, s.depth) ? 0.5 : 1);
   const dist = Math.hypot(player.x - s.x, player.z - s.z);
   if (dist < rr && !player.sink) { s.alert = 7; s.last = { x: player.x, z: player.z }; } else s.alert = (s.alert || 0) - dt;
   if (decoy && decoy.t > 0 && Math.hypot(decoy.x - s.x, decoy.z - s.z) < 520 && !(s.alert > 0 && dist < rr * 0.7)) { s.alert = Math.max(s.alert || 0, 5); s.last = { x: decoy.x, z: decoy.z }; }
@@ -2704,7 +2751,7 @@ function subTorpHit() {
     }
   }
 }
-const SUBHELP = '<b>【潜水艦どうしの戦い】</b><br>① <b>N</b>で深く、<b>H</b>で浅く（ボタンも可）。海の中に潜ると視点が水中になり、敵に見つかりにくくなります。<br>② 敵は深く潜っていると見えません。<b>ソナー範囲520m</b>に入ると赤・黄の目標マーカーが出ます。<br>③ 十字線をマーカーに合わせると<b>ロック</b>。魚雷は先回りし、<b>深度も自動</b>で合わせます。発射：Space／クリック。<br>④ 魚雷は<b>敵と同じ深度</b>でないと当たりません。敵の魚雷が来たら、深度を変えて避けます。<br>⑤ 探知されたら：<b>静粛(M)</b>で音を消す、<b>デコイ(K)</b>で敵を引きつけます。<br>⑥ 速く動くほど、魚雷を撃つほど<b>音が漏れます</b>（騒音メーター）。<b>L</b>のアクティブソナーは、敵を見つけられる代わりに自分の位置も知られます。<br>⑦ 魚雷を撃つと、1本が<b>有線誘導</b>になります。<b>A/D</b>で曲げて、敵に当てましょう。<br>速度・旋回は W/S/A/D、一時停止は P。';
+const SUBHELP = '<b>【潜水艦どうしの戦い】</b><br>深度20mより下は水温の層で見つかりにくい。潜ると酸素が減り、浮上で回復。気づかれる前の雷撃は2倍。<br>① <b>N</b>で深く、<b>H</b>で浅く（ボタンも可）。海の中に潜ると視点が水中になり、敵に見つかりにくくなります。<br>② 敵は深く潜っていると見えません。<b>ソナー範囲520m</b>に入ると赤・黄の目標マーカーが出ます。<br>③ 十字線をマーカーに合わせると<b>ロック</b>。魚雷は先回りし、<b>深度も自動</b>で合わせます。発射：Space／クリック。<br>④ 魚雷は<b>敵と同じ深度</b>でないと当たりません。敵の魚雷が来たら、深度を変えて避けます。<br>⑤ 探知されたら：<b>静粛(M)</b>で音を消す、<b>デコイ(K)</b>で敵を引きつけます。<br>⑥ 速く動くほど、魚雷を撃つほど<b>音が漏れます</b>（騒音メーター）。<b>L</b>のアクティブソナーは、敵を見つけられる代わりに自分の位置も知られます。<br>⑦ 魚雷を撃つと、1本が<b>有線誘導</b>になります。<b>A/D</b>で曲げて、敵に当てましょう。<br>速度・旋回は W/S/A/D、一時停止は P。';
 function activePing() {
   if (!player?.sub || !started || over || player.sink) return;
   if (pingCd > 0) return toast(`アクティブソナーは あと${Math.ceil(pingCd)}秒`, 1);
@@ -2759,6 +2806,69 @@ function ammoBlast(s) {
 function arrowFor(rel) {
   const a = Math.abs(rel);
   return a < 0.4 ? '⬆' : a < 1.2 ? (rel > 0 ? '↖' : '↗') : a < 2.2 ? (rel > 0 ? '⬅' : '➡') : '⬇';
+}
+const LAYER = -20; // 水温の層（これをまたぐと探知されにくい）
+const acrossLayer = (a, b) => (a < LAYER) !== (b < LAYER);
+let sweep = 0, wasUnder = false;
+function beep(f0, f1, len, vol, type = 'sine') {
+  if (!ac || ac.state !== 'running') return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len + 0.05);
+}
+function subExtra(p, dt) {
+  if (!started || over || paused || userPause) return;
+  // 酸素・電池（氷の海では消費しない）
+  p.air ??= 100;
+  if (mission.type !== 7) {
+    p.air = clamp(p.air + dt * (p.depth < -3 ? -(p.silent ? 0.5 : 0.75) : 5), 0, 100);
+    if (p.air <= 0 && !p.gasp) { p.gasp = true; toast('酸素と電池が切れた！ 緊急浮上', 2); }
+    if (p.air > 30) p.gasp = false;
+    if (p.gasp) p.diveTarget = 0;
+    if (p.air < 25 && !p.low) { p.low = true; toast('酸素・電池 残りわずか', 1.6); }
+    if (p.air > 40) p.low = false;
+  }
+  const at = $('#airTxt');
+  at.textContent = `酸素 ${Math.ceil(p.air)}%`; at.style.color = p.air < 25 ? '#ff6a5a' : '#9ff';
+  const under = p.depth < LAYER;
+  if (under !== wasUnder) { wasUnder = under; toast(under ? '水温の層の下へ。音が届きにくい' : '水温の層の上へ出た', 1.4); }
+  // ソナー画面（上が艦首）
+  const c = $('#sonar').getContext('2d'), R = 62, prev = sweep;
+  sweep = (sweep + dt * 2.2) % TAU;
+  c.clearRect(0, 0, 132, 172);
+  c.fillStyle = 'rgba(0,22,26,.8)'; c.beginPath(); c.arc(66, 66, R, 0, TAU); c.fill(); c.fillRect(4, 134, 124, 36);
+  c.strokeStyle = 'rgba(90,255,210,.35)'; c.lineWidth = 1;
+  for (const r of [R, R * 0.66, R * 0.33]) { c.beginPath(); c.arc(66, 66, r, 0, TAU); c.stroke(); }
+  c.strokeStyle = '#6fffd2'; c.beginPath(); c.moveTo(66, 66); c.lineTo(66 + Math.sin(sweep) * R, 66 - Math.cos(sweep) * R); c.stroke();
+  const peaks = [];
+  for (const f of foes) {
+    if (f.sink) continue;
+    const d = Math.hypot(f.x - p.x, f.z - p.z), far = acrossLayer(p.depth, f.depth || 0), max = far ? 550 : 900;
+    if (d > max) continue;
+    const a = (p.h - Math.atan2(f.x - p.x, f.z - p.z) + TAU * 2) % TAU, r = R * d / 900, hit = (a - prev + TAU) % TAU < dt * 2.2;
+    if (hit) { f.blip = { a: a + rnd(-1, 1) * d / (far ? 2500 : 6000), r, t: tt }; beep(1500 - d, 1200 - d, 0.25, 0.09 * (1 - d / 1000)); }
+    peaks.push([a, 1 - d / 1000]);
+    if (f.blip && tt - f.blip.t < 2.8) {
+      c.globalAlpha = 1 - (tt - f.blip.t) / 2.8; c.fillStyle = f.alert > 0 ? '#ff6a5a' : '#baffea';
+      c.beginPath(); c.arc(66 + Math.sin(f.blip.a) * f.blip.r, 66 - Math.cos(f.blip.a) * f.blip.r, 4, 0, TAU); c.fill(); c.globalAlpha = 1;
+    }
+  }
+  c.strokeStyle = '#6fffd2'; c.beginPath();
+  for (let x = 0; x <= 120; x += 2) {
+    const a = ((x - 60) / 120 * TAU + TAU) % TAU;
+    let h = 1 + Math.random() * 2;
+    for (const [pa, v] of peaks) h += v * 26 * Math.exp(-((angd(a - pa) / 0.18) ** 2));
+    c[x ? 'lineTo' : 'moveTo'](6 + x, 166 - Math.min(28, h));
+  }
+  c.stroke();
+}
+function periCut(name) {
+  const el = $('#peri');
+  $('#periName').textContent = name + ' 撃沈';
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  // 船体がきしんで沈む音
+  beep(140, 45, 1.6, 0.22, 'sawtooth'); setTimeout(() => beep(95, 30, 1.4, 0.18, 'square'), 500);
 }
 function subHud(p, deep) {
   const alerted = foes.some(f => f.subU && f.alert > 0 && !f.sink);
@@ -2828,7 +2938,7 @@ function updSub(dt) {
     const deep = p.depth < -3;
     setUnderwater(p.depth < -2); if (uwOn) updUnderwater(dt);
     updAurora();
-    updHidFlags(p); updContacts(p);
+    updHidFlags(p); updContacts(p); subExtra(p, dt);
     if (p.depth < -2 && Math.random() < dt * 9) puff(p.x - Math.sin(p.h) * p.L * 0.45, p.g.position.y + 1, p.z - Math.cos(p.h) * p.L * 0.45, 0, 2, 0, 0.5, 1.2, 3, 0xe8f6ff, 0.6, false);
     p.spd = p.spdBase * (1 - (p.dm?.eng || 0)) * (deep ? (p.silent ? 0.35 : 0.55) : 1);
     sc.style.display = deep ? 'block' : 'none';
@@ -3182,6 +3292,7 @@ function showBanner(t) {
   requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transition = 'opacity 1.8s, transform 1.8s'; b.style.opacity = 0; b.style.transform = 'scale(1)'; }));
 }
 function highlight(s) {
+  if (player?.sub && s !== player) periCut(s.type || '敵艦');
   if (s.subU && !(s.alert > 0)) { score += Math.round(s.pts * 0.5); showBanner('静寂の一撃'); }
   if (s.subU) stats.subs++;
   if (s.elite) ach('boss');
@@ -3425,15 +3536,39 @@ function gearPull(n) {
   save.pt -= c;
   const got = Array.from({ length: n }, () => gearRoll(0));
   if (n === 10 && !got.some(id => GEAR[id][1] >= 2)) got[9] = gearRoll(2);
-  const lines = got.map(id => {
+  const cards = got.map(id => {
     const g = GEAR[id], lv = save.gi[id] || 0;
     let tag = 'NEW';
     if (lv >= 5) { save.pt += 200; tag = '200pt還元'; }
     else { save.gi[id] = lv + 1; if (lv) tag = `Lv${lv + 1}`; else if (save.eq.length < 3) { save.eq.push(id); tag = 'NEW・装備'; } }
-    return `【${RARE[g[1]][0]}】${g[0]}　${tag}`;
+    return { id, g, tag, lv: save.gi[id] };
   });
-  $('#gRes').textContent = lines.join('\n');
   store(); shopUI();
+  gearShow(cards);
+}
+function gearCut(c) {
+  return new Promise(done => {
+    const el = $('#cutin');
+    $('#cutName').textContent = c.g[0];
+    $('#cutStat').textContent = `${STAT[c.g[2]]} +${Math.round(c.g[3] * (1 + 0.2 * (c.lv - 1)) * 100)}%`;
+    el.classList.add('on');
+    const t0 = performance.now();
+    el.onclick = () => { if (performance.now() - t0 < 700) return; el.classList.remove('on'); setTimeout(done, 60); };
+  });
+}
+async function gearShow(cards) {
+  const btns = [$('#g1'), $('#g10'), $('#gClose')];
+  btns.forEach(b => { b.disabled = true; });
+  $('#gCards').replaceChildren(); $('#gRes').textContent = '';
+  for (const c of cards) if (c.g[1] === 3) await gearCut(c);
+  $('#gCards').replaceChildren(...cards.map((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'gc' + (c.g[1] >= 2 ? ' hi' : '');
+    d.style.cssText = `color:${RARE[c.g[1]][1]};animation-delay:${i * 0.12}s`;
+    d.innerHTML = `<b>${RARE[c.g[1]][0]}</b><span>${c.g[0]}</span><small>${c.tag}</small>`;
+    return d;
+  }));
+  btns.forEach(b => { b.disabled = false; });
 }
 function gearUI() {
   $('#gPt').textContent = `戦果ポイント ${save.pt}　装備 ${save.eq.length}/3`;
@@ -3503,6 +3638,8 @@ function setupExtras() {
   $('#ammo').onclick = cycleAmmo;
   $('#cine').onclick = () => { cineOn = !cineOn; cine = null; $('#cine').textContent = '着弾カメラ ' + (cineOn ? 'ON' : 'OFF'); };
   addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) cycleAmmo(); });
+  $('#gOpen').onclick = () => { gearUI(); $('#gacha').classList.add('on'); };
+  $('#gClose').onclick = () => $('#gacha').classList.remove('on');
   $('#g1').onclick = () => gearPull(1); $('#g10').onclick = () => gearPull(10);
   shopUI(); setupOpts(); ammoUI(); setupPause(); loMark(); setupSaveBox();
   for (const b of document.querySelectorAll('[data-md]')) b.onclick = () => { save.mode = b.dataset.md; store(); modeApply(); };
