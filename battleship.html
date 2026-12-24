@@ -357,12 +357,15 @@ body.submode #quickCombat{display:none}
 .gbtns small{display:block;font-size:11px}.gbtns button:disabled{opacity:.45}
 .gnote{font-size:11px;color:#93c5dc}
 #gInv{display:grid;gap:6px}#gInv button{padding:10px}
+#movie{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:29;background:#02070d;pointer-events:auto;touch-action:none}
 #cutin{display:none;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.88);overflow:hidden;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto}
 #cutin.on{display:flex;animation:flash .5s}
 #cutin .band{width:130%;transform:rotate(-7deg);padding:26px 0;text-align:center;background:linear-gradient(90deg,#7a1500,#ffb300,#fff2b0,#ffb300,#7a1500);border-block:5px solid #fff;color:#2a1000;animation:slide .55s cubic-bezier(.1,.9,.2,1) both}
 #cutin span{display:block;font:italic 900 min(22vw,110px)/1 serif;color:#fff;text-shadow:0 0 20px #c40000,4px 4px 0 #7a1500}
 #cutin b{display:block;font:900 min(9vw,44px) serif}#cutin em{font-style:normal;font-weight:900}
 #cutin p{color:#fff;margin-top:50px}
+#cutin[data-r="4"] .band{background:linear-gradient(90deg,#2a0000,#ff2d20,#ffb0a0,#ff2d20,#2a0000)}
+#cutin[data-r="5"] .band{background:linear-gradient(90deg,#ff5a5a,#ffd24a,#6fff8a,#4ad2ff,#c58bff,#ff7ad1)}
 @keyframes flash{from{background:#fff}}
 @keyframes slide{from{transform:translateX(-110%) rotate(-7deg)}}
 @media(prefers-reduced-motion:reduce){#gOpen,.gc,#cutin.on,#cutin .band{animation:none}}
@@ -477,11 +480,12 @@ body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;
 <div id="gCards" aria-live="polite"></div>
 <p id="gRes" role="status"></p>
 <div class="gbtns"><button type="button" id="g1">1回建造<small>500pt</small></button><button type="button" id="g10">10連建造<small>4500pt・SR以上確定</small></button></div>
-<p class="gnote">N 60% / R 25% / SR 12% / SSR 3%　重複はLvアップ（最大5、超過は200pt還元）</p>
+<p class="gnote">N 52% / R 28% / SR 14% / SSR 5% / UR 0.8% / LR 0.2%　重複はLvアップ（最大5、超過は200pt還元）</p>
 <h3>保有艤装（タップで装備・3つまで）</h3>
 <div id="gInv"></div>
 </div></div>
-<div id="cutin"><div class="band"><span>SSR</span><b id="cutName"></b><em id="cutStat"></em></div><p>タップで次へ</p></div>
+<canvas id="movie" aria-label="建造ムービー（タップでスキップ）"></canvas>
+<div id="cutin"><div class="band"><span id="cutRank">SSR</span><b id="cutName"></b><em id="cutStat"></em></div><p>タップで次へ</p></div>
 <div class="look" id="look"></div>
 <div id="quickCombat">
   <button type="button" id="ammo">弾：徹甲弾</button>
@@ -539,7 +543,7 @@ body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
     </div></details><details class="sec" id="secShop"><summary>強化・実績</summary><div class="sbody"><div id="shop" style="margin-top:10px"><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
-    </div></details><button type="button" id="gOpen"><small>戦果ポイントで引く</small>艤装ガチャ<small>SSR 超弩級艤装 排出中</small></button>
+    </div></details><button type="button" id="gOpen"><small>戦果ポイントで引く</small>艤装ガチャ<small>LR 神話級艤装 排出中</small></button>
 <details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
       <div style="font-size:11px;color:#93c5dc;margin-top:14px;font-weight:700">オンライン（2人）　艦を選んでから</div>
       <button type="button" class="btn" id="netHost">部屋を作る（対戦）</button>
@@ -2529,7 +2533,7 @@ function dmgShip(s, n, x, y, z) {
     n *= (1 + 0.08 * save.gun) * (1 + gear('atk'));
     if (player?.sub && !foeShip && n >= 150 && (!(s.alert > 0) || tt - s.ambush < 1.5)) {
       if (!(tt - s.ambush < 1.5)) { s.ambush = tt; showBanner('奇襲！ ダメージ2倍'); }
-      n *= 2; s.alert = 7; s.last = { x: player.x, z: player.z };
+      n *= 2 * (1 + gear('amb')); s.alert = 7; s.last = { x: player.x, z: player.z };
     }
     if (hitAmmo === 'he' && Math.random() < 0.3) s.burn = 6;
   }
@@ -2822,7 +2826,7 @@ function subExtra(p, dt) {
   // 酸素・電池（氷の海では消費しない）
   p.air ??= 100;
   if (mission.type !== 7) {
-    p.air = clamp(p.air + dt * (p.depth < -3 ? -(p.silent ? 0.5 : 0.75) : 5), 0, 100);
+    p.air = clamp(p.air + dt * (p.depth < -3 ? -(p.silent ? 0.5 : 0.75) * (1 - gear('air')) : 5), 0, 100);
     if (p.air <= 0 && !p.gasp) { p.gasp = true; toast('酸素と電池が切れた！ 緊急浮上', 2); }
     if (p.air > 30) p.gasp = false;
     if (p.gasp) p.diveTarget = 0;
@@ -3512,21 +3516,29 @@ let ammoLeft = [...AMMOCAP];
 let userPause = false, mg = null, lockWas = false;
 let warnT = 0, ammo = 0, hitAmmo = null, cine = null, cineOn = false, cineAt = -99, banked = 0, weather = -1;
 const COST = { carrier: 3000, nagato: 0, dread: 0, superyamato: 8000, musashi: 6500, uboat: 0, i400: 4200, type21: 2600, seijaku: 8000, montana: 5000 };
-const RARE = [['N', '#cfd8dc', 60], ['R', '#6ec6ff', 25], ['SR', '#d59bff', 12], ['SSR', '#ffd24a', 3]];
-const STAT = { atk: '主砲威力', def: '被ダメ軽減', rl: '装填速度', rep: '修理の待機短縮', smk: '煙幕の待機短縮', pts: '撃沈ポイント', ult: '斉射ゲージ上昇' };
-// id: [名前, レア度, 効果, Lv1の値]
+const RARE = [['N', '#cfd8dc', 52], ['R', '#6ec6ff', 28], ['SR', '#d59bff', 14], ['SSR', '#ffd24a', 5], ['UR', '#ff6a5a', 0.8], ['LR', '#6fffd2', 0.2]];
+const STAT = { atk: '主砲威力', def: '被ダメ軽減', rl: '装填速度', rep: '修理待ち短縮', smk: '煙幕待ち短縮', pts: '撃沈ポイント', ult: '斉射ゲージ', reg: '毎秒の耐久回復', air: '酸素消費軽減', amb: '奇襲威力' };
+const CAP = { def: .5, rep: .6, smk: .6, air: .7 };
+// id: [名前, レア度, {効果: Lv1の値}]
 const GEAR = {
-  a1: ['改良徹甲弾', 0, 'atk', .04], d1: ['追加装甲板', 0, 'def', .03], r1: ['装填補助機', 0, 'rl', .04],
-  m1: ['熟練応急班', 1, 'rep', .10], s1: ['新型発煙装置', 1, 'smk', .10], p1: ['戦果記録係', 1, 'pts', .08],
-  a2: ['長砲身主砲', 2, 'atk', .10], d2: ['傾斜装甲', 2, 'def', .08], r2: ['自動装填装置', 2, 'rl', .10],
-  u1: ['砲術長の秘伝書', 3, 'ult', .25], a3: ['超弩級主砲', 3, 'atk', .18], d3: ['不沈の装甲帯', 3, 'def', .14]
+  a1: ['改良徹甲弾', 0, { atk: .04 }], d1: ['追加装甲板', 0, { def: .03 }], r1: ['装填補助機', 0, { rl: .04 }],
+  n1: ['予備ボンベ', 0, { air: .10 }], n2: ['予備排水ポンプ', 0, { rep: .06 }], n3: ['見張り増員', 0, { pts: .04 }],
+  m1: ['熟練応急班', 1, { rep: .10 }], s1: ['新型発煙装置', 1, { smk: .10 }], p1: ['戦果記録係', 1, { pts: .08 }],
+  q1: ['静音スクリュー', 1, { amb: .12 }], q2: ['測距儀', 1, { atk: .06 }], q3: ['炊事班の握り飯', 1, { reg: .001 }],
+  a2: ['長砲身主砲', 2, { atk: .10 }], d2: ['傾斜装甲', 2, { def: .08 }], r2: ['自動装填装置', 2, { rl: .10 }],
+  v1: ['酸素魚雷改', 2, { amb: .25 }], v2: ['応急工作艦の支援', 2, { reg: .002 }],
+  u1: ['砲術長の秘伝書', 3, { ult: .25 }], a3: ['超弩級主砲', 3, { atk: .18 }], d3: ['不沈の装甲帯', 3, { def: .14 }],
+  w1: ['水中高速艦の心臓', 3, { air: .30, amb: .20 }],
+  x1: ['紅蓮の主砲塔', 4, { atk: .22, ult: .20 }], x2: ['金剛不壊の盾', 4, { def: .16, reg: .002 }], x3: ['神速の装填機構', 4, { rl: .20, smk: .20 }],
+  l1: ['海神の羅針盤', 5, { atk: .20, def: .12, rl: .12, pts: .20 }], l2: ['不死鳥の機関', 5, { def: .20, reg: .004, rep: .30 }]
 };
-const gVal = id => GEAR[id][3] * (1 + 0.2 * (save.gi[id] - 1));
-const gear = k => save.eq.reduce((n, id) => n + (GEAR[id][2] === k ? gVal(id) : 0), 0);
+const gVal = (id, k, lv = save.gi[id]) => GEAR[id][2][k] * (1 + 0.2 * (lv - 1));
+const gText = (id, lv) => Object.keys(GEAR[id][2]).map(k => `${STAT[k]} +${+(gVal(id, k, lv) * 100).toFixed(1)}%`).join(' / ');
+const gear = k => Math.min(CAP[k] ?? 9, save.eq.reduce((n, id) => n + (GEAR[id][2][k] ? gVal(id, k) : 0), 0));
 function gearRoll(min) {
   const pool = RARE.map((r, i) => i >= min ? r[2] : 0);
   let x = Math.random() * pool.reduce((a, b) => a + b, 0), rank = min;
-  for (let i = min; i < 4; i++) { x -= pool[i]; if (x < 0) { rank = i; break; } }
+  for (let i = min; i < RARE.length; i++) { x -= pool[i]; if (x < 0) { rank = i; break; } }
   const ids = Object.keys(GEAR).filter(k => GEAR[k][1] === rank);
   return ids[Math.floor(Math.random() * ids.length)];
 }
@@ -3550,17 +3562,86 @@ function gearCut(c) {
   return new Promise(done => {
     const el = $('#cutin');
     $('#cutName').textContent = c.g[0];
-    $('#cutStat').textContent = `${STAT[c.g[2]]} +${Math.round(c.g[3] * (1 + 0.2 * (c.lv - 1)) * 100)}%`;
+    $('#cutStat').textContent = gText(c.id, c.lv);
+    $('#cutRank').textContent = RARE[c.g[1]][0];
+    el.dataset.r = c.g[1];
     el.classList.add('on');
     const t0 = performance.now();
     el.onclick = () => { if (performance.now() - t0 < 700) return; el.classList.remove('on'); setTimeout(done, 60); };
+  });
+}
+// 建造ドックのムービー。rare（SR以上）は豪華版
+function gearMovie(rank) {
+  return new Promise(done => {
+    const cv = $('#movie'), c = cv.getContext('2d'), rare = rank >= 2, end = rare ? 6.2 + Math.max(0, rank - 3) : 3.8;
+    const W = cv.width = 450, H = cv.height = Math.round(450 * innerHeight / innerWidth);
+    const gold = RARE[Math.max(2, rank)][1], sparks = [], t0 = performance.now();
+    let over = false, last = 0, clank = 0, hit = false;
+    const finish = () => { if (over) return; over = true; cv.style.display = 'none'; done(); };
+    cv.style.display = 'block';
+    cv.onclick = () => { if (performance.now() - t0 > 500) finish(); };
+    const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    const poly = (col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.fill(); };
+    const text = (t, y, size, col) => { c.font = `900 ${size}px serif`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#000'; c.strokeText(t, W / 2, y); c.fillStyle = col; c.fillText(t, W / 2, y); };
+    const frame = () => {
+      if (over) return;
+      const t = (performance.now() - t0) / 1000, dt = Math.min(0.05, t - last); last = t;
+      if (t > end) return finish();
+      const cx = W / 2, floor = H * 0.66, build = clamp(t / 2.4, 0, 1), flashT = t - 2.8, fancy = rare && flashT > 0;
+      c.save(); c.clearRect(0, 0, W, H);
+      if (fancy && flashT < 0.7) c.translate(rnd(-9, 9), rnd(-9, 9));
+      const bg = c.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, fancy ? '#2a1400' : '#06131f'); bg.addColorStop(1, fancy ? '#7a4a00' : '#163247');
+      box(-10, -10, W + 20, H + 20, bg);
+      if (fancy) for (let i = 0; i < 14; i++) {
+        const a = i / 14 * TAU + t * 0.6;
+        c.globalAlpha = 0.3;
+        poly(rank === 5 ? `hsl(${i * 26 + t * 120},95%,60%)` : gold, [[cx, floor - 60], [cx + Math.cos(a) * H, floor - 60 + Math.sin(a) * H], [cx + Math.cos(a + 0.16) * H, floor - 60 + Math.sin(a + 0.16) * H]]);
+        c.globalAlpha = 1;
+      }
+      // ドックの壁、床、クレーン
+      for (let i = 0; i < 6; i++) box(i * 90, floor - 190, 4, 190, '#22455c');
+      box(0, floor - 190, W, 6, '#2f5a75'); box(0, floor, W, H - floor, '#0b1a26'); box(0, floor, W, 8, '#5b6b73');
+      for (const [bx, dir] of [[34, 1], [W - 46, -1]]) {
+        box(bx, floor - 260, 12, 260, '#b9772a'); box(dir > 0 ? bx : bx - 118, floor - 260, 130, 9, '#d8912f');
+        const hx = bx + 6 + dir * (60 + Math.sin(t * 2.4 + dir) * 45), len = 60 + Math.sin(t * 3) * 22;
+        box(hx, floor - 251, 2, len, '#cfd8dc'); if (build < 1) box(hx - 18, floor - 251 + len, 38, 14, '#77909c');
+      }
+      // 艦（下から順に組み上がり、完成後にせり上がる）
+      const up = clamp((t - 2.6) / 1, 0, 1) * 26, y = floor - 10 - up;
+      c.save(); c.beginPath(); c.rect(0, y - 150 * build, W, 160); c.clip();
+      poly(fancy ? '#4a3a22' : '#566873', [[60, y - 48], [400, y - 48], [360, y], [92, y]]);
+      box(92, y - 12, 268, 12, '#7c2a22'); box(172, y - 90, 106, 42, '#7f929d'); box(205, y - 134, 40, 44, '#91a3ad'); box(223, y - 150, 4, 18, '#cfd8dc'); box(254, y - 116, 18, 28, '#3d4c55');
+      for (const [gx, d] of [[112, -1], [144, -1], [312, 1]]) { box(gx, y - 64, 30, 16, '#8b9da7'); box(d < 0 ? gx - 24 : gx + 30, y - 59, 24, 5, '#c3ced4'); }
+      c.restore();
+      // 溶接の火花、完成後は豪華版だけ花火
+      if (build < 1) for (let i = 0; i < 3; i++) sparks.push({ x: rnd(80, 380), y: y - 150 * build, vx: rnd(-90, 90), vy: rnd(-130, 20), l: 0.6, col: '#ffcf6a' });
+      else if (fancy && Math.random() < dt * 7) { const x = rnd(60, W - 60), fy = rnd(60, floor - 200), col = ['#ffd24a', '#fff', '#ff7ad1', '#6fe8ff'][Math.floor(rnd(0, 4))]; for (let i = 0; i < 36; i++) { const a = rnd(0, TAU), v = rnd(40, 190); sparks.push({ x, y: fy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(0.6, 1.2), col }); } }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const q = sparks[i]; q.l -= dt; q.vy += 160 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.l <= 0) sparks.splice(i, 1); else box(q.x, q.y, 3, 3, q.col);
+      }
+      if (build < 1 && t > clank) { clank = t + 0.32; beep(rnd(500, 800), 200, 0.12, 0.08, 'square'); }
+      if (!hit && t > 2.8) { hit = true; if (rare) { beep(220, 880, 1.2, 0.18, 'sawtooth'); beep(330, 1320, 1.4, 0.12); } else beep(520, 660, 0.4, 0.12); }
+      // 豪華版の前ぶれ：赤い警報灯
+      if (rare && t > 1.9 && t < 2.8 && Math.floor(t * 8) % 2) { c.fillStyle = 'rgba(255,30,10,.35)'; c.fillRect(-10, -10, W + 20, H + 20); text('！！ 超弩級反応 ！！', H * 0.2, 36, '#ff5a3c'); }
+      else if (t < 2.8) text('建造中…', H * 0.2, 34, '#dff4ff');
+      else text(rare ? (['大成功！', '伝説の艤装、完成！', '究極の艤装、降臨！', '神話の艤装、覚醒！'][rank - 2]) : '建造完了', H * 0.2, rare ? 44 : 34, rare ? gold : '#dff4ff');
+      if (rare && flashT > 0 && flashT < 0.5) { c.fillStyle = `rgba(255,255,255,${1 - flashT * 2})`; c.fillRect(-10, -10, W + 20, H + 20); }
+      box(70, floor + 34, 310, 8, '#000'); box(70, floor + 34, 310 * build, 8, fancy ? gold : '#4ad2ff');
+      text('タップでスキップ', floor + 76, 16, '#9ab8c8');
+      c.restore();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   });
 }
 async function gearShow(cards) {
   const btns = [$('#g1'), $('#g10'), $('#gClose')];
   btns.forEach(b => { b.disabled = true; });
   $('#gCards').replaceChildren(); $('#gRes').textContent = '';
-  for (const c of cards) if (c.g[1] === 3) await gearCut(c);
+  await gearMovie(Math.max(...cards.map(c => c.g[1])));
+  for (const c of cards) if (c.g[1] >= 3) await gearCut(c);
   $('#gCards').replaceChildren(...cards.map((c, i) => {
     const d = document.createElement('div');
     d.className = 'gc' + (c.g[1] >= 2 ? ' hi' : '');
@@ -3575,7 +3656,7 @@ function gearUI() {
   $('#gInv').replaceChildren(...Object.keys(save.gi).sort((a, b) => GEAR[b][1] - GEAR[a][1]).map(id => {
     const g = GEAR[id], on = save.eq.includes(id), b = document.createElement('button');
     b.type = 'button'; b.className = 'btn';
-    b.textContent = `${on ? '✓ ' : ''}【${RARE[g[1]][0]}】${g[0]} Lv${save.gi[id]}　${STAT[g[2]]} +${Math.round(gVal(id) * 100)}%`;
+    b.textContent = `${on ? '✓ ' : ''}【${RARE[g[1]][0]}】${g[0]} Lv${save.gi[id]}　${gText(id)}`;
     b.style.cssText = `background:${on ? '#1d4f6b' : '#0c2230'};color:${RARE[g[1]][1]};border:1px solid ${RARE[g[1]][1]};letter-spacing:0;font-size:12px`;
     b.onclick = () => {
       if (on) save.eq = save.eq.filter(k => k !== id);
@@ -3640,7 +3721,7 @@ function setupExtras() {
   addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) cycleAmmo(); });
   $('#gOpen').onclick = () => { gearUI(); $('#gacha').classList.add('on'); };
   $('#gClose').onclick = () => $('#gacha').classList.remove('on');
-  $('#g1').onclick = () => gearPull(1); $('#g10').onclick = () => gearPull(10);
+  $('#g1').onclick = () => { initAudio(); gearPull(1); }; $('#g10').onclick = () => { initAudio(); gearPull(10); };
   shopUI(); setupOpts(); ammoUI(); setupPause(); loMark(); setupSaveBox();
   for (const b of document.querySelectorAll('[data-md]')) b.onclick = () => { save.mode = b.dataset.md; store(); modeApply(); };
   modeApply();
@@ -3789,6 +3870,7 @@ function updWorld(dt) {
   const dm = player.dm || { eng: 0, rud: 0 }, dead = player.tur.filter(q => q.dead).length;
   $('#dmgst').textContent = [dm.eng > 0.05 ? '機関損傷' : '', dm.rud > 0.05 ? '舵損傷' : '', dead ? `砲塔損失${dead}` : '', player.burn > 0 ? '火災' : '', player.flood > 0 ? '浸水' : '', dcCd > 0 ? `修理待機${Math.ceil(dcCd)}s` : '修理可'].filter(Boolean).join('　');
   if (score > banked) { save.pt += score - banked; banked = score; store(); }
+  if (player && !player.sink) player.hp = Math.min(player.max, player.hp + player.max * gear('reg') * dt);
   ultT -= dt; smokeT -= dt; smokeCd = Math.max(0, smokeCd - dt);
   if (smokeT > 0 && Math.random() < dt * 14) puff(player.x + rnd(-25, 25), 8, player.z + rnd(-25, 25), 0, 1.5, 0, 3.5, 14, 34, 0xb8c0c6, 0.75, false);
   $('#smk').textContent = smokeCd > 0 ? `煙幕 ${Math.ceil(smokeCd)}s` : '煙幕';
