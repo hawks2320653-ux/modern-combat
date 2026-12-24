@@ -357,7 +357,7 @@ body.submode #quickCombat{display:none}
 .gbtns small{display:block;font-size:11px}.gbtns button:disabled{opacity:.45}
 .gnote{font-size:11px;color:#93c5dc}
 #gInv{display:grid;gap:6px}#gInv button{padding:10px}
-#movie{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:29;background:#02070d;pointer-events:auto;touch-action:none}
+#movie{display:none;object-fit:contain;position:fixed;inset:0;width:100%;height:100%;z-index:29;background:#02070d;pointer-events:auto;touch-action:none}
 #cutin{display:none;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.88);overflow:hidden;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto}
 #cutin.on{display:flex;animation:flash .5s}
 #cutin .band{width:130%;transform:rotate(-7deg);padding:26px 0;text-align:center;background:linear-gradient(90deg,#7a1500,#ffb300,#fff2b0,#ffb300,#7a1500);border-block:5px solid #fff;color:#2a1000;animation:slide .55s cubic-bezier(.1,.9,.2,1) both}
@@ -2486,7 +2486,7 @@ function inShip(s, p) {
 let combo = 0, lastKill = -99;
 let smokeT = 0, smokeCd = 0, gauge = 0, armed = false, ultT = 0, weakHit = false, weakAt = 0;
 function useSmoke() {
-  if (!started || over || paused || userPause || !player || player.sink) return;
+  if (!started || over || paused || userPause || !player || player.sink || player.sub) return;
   if (foeShip) return toast('煙幕はオンラインでは使えません', 1.2);
   if (smokeCd > 0) return toast(`煙幕は あと${Math.ceil(smokeCd)}秒`, 1);
   smokeT = 8; smokeCd = 35 * (1 - gear('smk')); toast('煙幕展開！ 敵の照準が乱れる', 1.6);
@@ -2555,7 +2555,7 @@ function dmgShip(s, n, x, y, z) {
     else if (ux < 0.25) { if (s.dm.eng < 0.3 && s.dm.eng + k >= 0.3 && s === player) toast('機関損傷！ 速力低下', 1.6); s.dm.eng = Math.min(0.65, s.dm.eng + k); s.spd = s.spd0 * (1 - s.dm.eng); }
     else if (ux > 0.5 && Math.random() < 0.3) s.burn = 5;
     if (s.kind !== 'air' && (n >= 150 || Math.random() < 0.12)) {
-      if (s === player && !(s.flood > 0)) toast('浸水発生！ 応急修理を', 1.6);
+      if (s === player && !(s.flood > 0)) toast(s.sub ? '浸水発生！' : '浸水発生！ 応急修理を', 1.6);
       s.flood = 8; s.spd = s.spd0 * (1 - s.dm.eng) * 0.75;
     }
     for (const t of [...(s.tur || [])]) {
@@ -3487,7 +3487,7 @@ function killTurret(s, t, wp) {
   boom(wp.x, wp.y + 4, wp.z, 9);
   if (s !== player) s.tur.splice(s.tur.indexOf(t), 1);
   else toast('砲塔大破！（応急修理で復旧）', 1.8);
-  if (Math.random() < 0.12) { s.hp -= s.max * 0.25; boom(wp.x, wp.y + 8, wp.z, 22); toast(s === player ? '弾薬庫に誘爆！' : '敵の弾薬庫が誘爆！', 2); }
+  if (!s.fort && Math.random() < 0.12) { s.hp -= s.max * 0.25; boom(wp.x, wp.y + 8, wp.z, 22); toast(s === player ? '弾薬庫に誘爆！' : '敵の弾薬庫が誘爆！', 2); }
 }
 function repair() {
   if (!player || player.sink || over) return;
@@ -3584,11 +3584,12 @@ function spawnFort() {
   f.hp *= 4; f.max = f.hp; f.pts *= 4; f.spd = f.spd0 = f.v = 0; f.engHp = f.max * 0.2;
   f.g.scale.multiplyScalar(1.5); f.L *= 1.5; f.W *= 1.5; f.H *= 1.5;
   for (const t of f.tur) t.hp = 500;
+  f.turMax = f.tur.length;
   return f;
 }
 function fortDamage(f, n) {
   if (f.ph === 1) {
-    if (f.tur.filter(t => !t.dead).length > f.tur.length / 2) return Math.min(n * 0.25, f.hp - 1);
+    if (f.tur.length > f.turMax / 2) return Math.min(n * 0.25, f.hp - 1);
     f.ph = 2; showBanner('砲台沈黙！ 次は機関を叩け');
   }
   if (f.ph === 2) {
@@ -3638,7 +3639,7 @@ function gearCut(c) {
 function gearMovie(rank) {
   return new Promise(done => {
     const cv = $('#movie'), c = cv.getContext('2d'), rare = rank >= 2, end = rare ? 6.2 + Math.max(0, rank - 3) : 3.8;
-    const W = cv.width = 450, H = cv.height = Math.round(450 * innerHeight / innerWidth);
+    const W = cv.width = 450, H = cv.height = Math.max(700, Math.round(450 * innerHeight / innerWidth));
     const gold = RARE[Math.max(2, rank)][1], sparks = [], t0 = performance.now();
     let over = false, last = 0, clank = 0, hit = false;
     const finish = () => { if (over) return; over = true; cv.style.display = 'none'; done(); };
