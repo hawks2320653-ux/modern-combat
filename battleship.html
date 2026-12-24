@@ -480,7 +480,7 @@ body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;
 <div id="gCards" aria-live="polite"></div>
 <p id="gRes" role="status"></p>
 <div class="gbtns"><button type="button" id="g1">1回建造<small>500pt</small></button><button type="button" id="g10">10連建造<small>4500pt・SR以上確定</small></button></div>
-<p class="gnote">N 52% / R 28% / SR 14% / SSR 5% / UR 0.8% / LR 0.2%　重複はLvアップ（最大5、超過は200pt還元）</p>
+<p class="gnote">N 52% / R 28% / SR 14% / SSR 5% / UR 0.8% / LR 0.2%　50回以内にSSR以上確定　重複はLvアップ（最大5、超過は200pt還元）</p>
 <h3>保有艤装（タップで装備・3つまで）</h3>
 <div id="gInv"></div>
 </div></div>
@@ -543,7 +543,8 @@ body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lb="-1" style="margin:0">速射重視</button><button type="button" class="btn" data-lb="0" style="margin:0">標準</button><button type="button" class="btn" data-lb="1" style="margin:0">威力重視</button></div>
       <div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="btn" data-lm="0" style="margin:0">対艦弾多め</button><button type="button" class="btn" data-lm="1" style="margin:0">バランス</button><button type="button" class="btn" data-lm="2" style="margin:0">対空弾多め</button></div></div>
     </div></details><details class="sec" id="secShop"><summary>強化・実績</summary><div class="sbody"><div id="shop" style="margin-top:10px"><p id="achTxt" style="font-size:11px;color:#9fd0e8;margin:2px 0"></p><button type="button" class="btn" id="upGun"></button><button type="button" class="btn" id="upArmor"></button></div>
-    </div></details><button type="button" id="gOpen"><small>戦果ポイントで引く</small>艤装ガチャ<small>LR 神話級艤装 排出中</small></button>
+    </div></details><div id="daily" style="margin:12px 0 0;padding:10px 12px;border:1px solid #2f5a75;border-radius:10px;font-size:12px;line-height:1.8;white-space:pre-line;text-align:left"></div>
+<button type="button" id="gOpen"><small>戦果ポイントで引く</small>艤装ガチャ<small>LR 神話級艤装 排出中</small></button>
 <details class="sec" id="secNet"><summary>オンライン（対戦・協力）</summary><div class="sbody"><div id="net">
       <div style="font-size:11px;color:#93c5dc;margin-top:14px;font-weight:700">オンライン（2人）　艦を選んでから</div>
       <button type="button" class="btn" id="netHost">部屋を作る（対戦）</button>
@@ -2438,6 +2439,7 @@ function nextWave() {
   if (wave >= 2) for (let i = 0; i < Math.min(5, wave); i++) spawn('air');
   if (mission.air) for (let i = 0; i < 3; i++) spawn('air');
   if (wave % 5 === 0 && mission.type !== 3) bn = spawn('boss').type;
+  if (wave % 4 === 0 && !foeShip && mission.type !== 3) bn = spawnFort()?.type || bn;
   for (let i = 0; i < nb; i++) {
     const bb = spawn('bb');
     if (bb) bn = bb.type;
@@ -2503,7 +2505,7 @@ function weakFactor(q, sh, p) {
   const side = Math.abs(q.vx * Math.cos(sh.h) - q.vz * Math.sin(sh.h)) / (Math.hypot(q.vx, q.vz) || 1);
   const mid = Math.abs((p.x - sh.x) * Math.sin(sh.h) + (p.z - sh.z) * Math.cos(sh.h)) < sh.L * 0.18;
   const say = m => { if (tt - weakAt > 2) { weakAt = tt; toast(m, 1); } };
-  if (side > 0.8) { weakHit = mid; say('横腹に直撃！'); return 1.5; }
+  if (side > 0.8) { daily('weak'); weakHit = mid; say('横腹に直撃！'); return 1.5; }
   if (side < 0.45 && q.ammo === 'ap') { say('跳弾…横腹を狙え'); return 0.45; }
   return 1;
 }
@@ -2562,6 +2564,7 @@ function dmgShip(s, n, x, y, z) {
       if (Math.hypot(wp.x - x, wp.z - z) < 9) { t.hp = (t.hp ?? 260) - n; if (t.hp <= 0) killTurret(s, t, wp); }
     }
   }
+  if (s.fort) n = fortDamage(s, n);
   s.hp -= n;
   boom(x, y, z, n > 40 ? 9 : 5);
   if (s === player) {
@@ -3298,11 +3301,11 @@ function showBanner(t) {
 function highlight(s) {
   if (player?.sub && s !== player) periCut(s.type || '敵艦');
   if (s.subU && !(s.alert > 0)) { score += Math.round(s.pts * 0.5); showBanner('静寂の一撃'); }
-  if (s.subU) stats.subs++;
+  if (s.subU) { stats.subs++; daily('sub'); }
   if (s.elite) ach('boss');
   if (s.ammoShip) ammoBlast(s);
   if (s.kind === 'merchant') stats.merch++; else if (s.type === '駆逐艦' || s.type === '巡洋艦') stats.esc++;
-  stats.kills++; save.kills = (save.kills || 0) + 1;
+  stats.kills++; save.kills = (save.kills || 0) + 1; daily('kill');
   ach('first'); if (save.kills >= 10) ach('k10'); if (save.kills >= 50) ach('k50'); if (combo >= 5) ach('combo5');
   const big = s.kind === 'boss' || s.pts >= 300;
   if (s.kind === 'boss') ach('boss');
@@ -3403,7 +3406,12 @@ function loMark() {
   for (const b of document.querySelectorAll('[data-lb]')) b.style.outline = +b.dataset.lb === lo.b ? '2px solid #ffd36b' : '';
   for (const b of document.querySelectorAll('[data-lm]')) b.style.outline = +b.dataset.lm === lo.m ? '2px solid #ffd36b' : '';
 }
+// 自分で使う時だけの上方調整 [火力, 耐久, 装填時間, 速力]（敵艦には影響しない）
+const BUFF = { dread: [1, 1.3, .9, 1.1], nagato: [1.1, 1.08, 1, 1], bismarck: [1.08, 1, 1, 1], richelieu: [1.08, 1, 1, 1], superyamato: [1.2, 1, .85, 1], takao: [1, 1.15, 1, 1], agano: [1.3, 1, .95, 1.08] };
 function applyLoadout() {
+  const [bd, bh, br, bs] = BUFF[selShip] || [1, 1, 1, 1];
+  player.dmg *= bd; player.rmax *= br; player.max = Math.round(player.max * bh); player.hp = player.max;
+  player.spd *= bs; player.spd0 = player.spdBase = player.spd;
   const lo = save.lo?.[selShip] ?? { b: 0, m: 1 }, f = balFx(lo.b);
   player.dmg *= f[0]; player.rmax *= f[1];
   LOAD_MIX[lo.m].forEach((v, i) => { AMMOCAP[i] = v; });
@@ -3534,7 +3542,62 @@ const GEAR = {
 };
 const gVal = (id, k, lv = save.gi[id]) => GEAR[id][2][k] * (1 + 0.2 * (lv - 1));
 const gText = (id, lv) => Object.keys(GEAR[id][2]).map(k => `${STAT[k]} +${+(gVal(id, k, lv) * 100).toFixed(1)}%`).join(' / ');
-const gear = k => Math.min(CAP[k] ?? 9, save.eq.reduce((n, id) => n + (GEAR[id][2][k] ? gVal(id, k) : 0), 0));
+// セット効果
+const SETS = [['紅蓮神速', ['x1', 'x3'], { atk: .10, rl: .10 }], ['鉄壁の守り', ['d1', 'd2', 'd3'], { def: .10 }], ['潜航の極み', ['q1', 'v1', 'w1'], { amb: .30 }], ['工廠の魂', ['r1', 'r2', 'm1'], { rl: .12 }], ['海神と不死鳥', ['l1', 'l2'], { atk: .20, def: .10 }]];
+const setOn = x => x[1].every(id => save.eq.includes(id));
+const gear = k => Math.min(CAP[k] ?? 9, save.eq.reduce((n, id) => n + (GEAR[id][2][k] ? gVal(id, k) : 0), 0) + SETS.reduce((n, x) => n + (setOn(x) && x[2][k] ? x[2][k] : 0), 0));
+// 日替わり任務（日付で3つ選ぶ）
+const QUESTS = { kill: ['敵を10隻（機）撃破', 10, 600], sub: ['潜水艦を2隻撃沈', 2, 800], weak: ['横腹に10発命中', 10, 600], ult: ['必殺の一斉射を1回', 1, 500], pull: ['艤装を3回建造', 3, 300] };
+function dayData() {
+  const d = new Date().toDateString();
+  if (save.day?.d !== d) {
+    const k = Object.keys(QUESTS), o = Math.floor(new Date(d).getTime() / 864e5) % k.length;
+    save.day = { d, q: [0, 1, 2].map(i => k[(o + i) % k.length]), p: {} };
+  }
+  return save.day;
+}
+function daily(k, n = 1) {
+  const day = dayData(), q = QUESTS[k];
+  if (!day.q.includes(k) || (day.p[k] || 0) >= q[1]) return;
+  day.p[k] = Math.min(q[1], (day.p[k] || 0) + n);
+  if (day.p[k] >= q[1]) { save.pt += q[2]; toast(`任務達成！ ${q[0]} +${q[2]}pt`, 2); }
+  store();
+}
+function dailyUI() {
+  const day = dayData();
+  $('#daily').textContent = '📋 今日の任務\n' + day.q.map(k => `${(day.p[k] || 0) >= QUESTS[k][1] ? '✅' : '・'}${QUESTS[k][0]}（${day.p[k] || 0}/${QUESTS[k][1]}）+${QUESTS[k][2]}pt`).join('\n');
+}
+// 装備中のSSR以上は砲塔がレア度の色に光る
+function gearLook() {
+  const rank = Math.max(0, ...save.eq.map(id => GEAR[id][1]));
+  if (rank < 3) return;
+  for (const t of player.tur || []) t.g.traverse(o => {
+    if (!o.isMesh || Array.isArray(o.material) || !o.material.emissive) return;
+    o.material = o.material.clone(); o.material.emissive.set(RARE[rank][1]); o.material.emissiveIntensity = 0.35;
+  });
+}
+// 超巨大要塞艦：砲台 → 機関 → 弾薬庫の順に攻略
+function spawnFort() {
+  const f = spawn('bb');
+  if (!f) return null;
+  f.fort = true; f.ph = 1; f.type = '超巨大要塞艦';
+  f.hp *= 4; f.max = f.hp; f.pts *= 4; f.spd = f.spd0 = f.v = 0; f.engHp = f.max * 0.2;
+  f.g.scale.multiplyScalar(1.5); f.L *= 1.5; f.W *= 1.5; f.H *= 1.5;
+  for (const t of f.tur) t.hp = 500;
+  return f;
+}
+function fortDamage(f, n) {
+  if (f.ph === 1) {
+    if (f.tur.filter(t => !t.dead).length > f.tur.length / 2) return Math.min(n * 0.25, f.hp - 1);
+    f.ph = 2; showBanner('砲台沈黙！ 次は機関を叩け');
+  }
+  if (f.ph === 2) {
+    f.engHp -= n;
+    if (f.engHp <= 0) { f.ph = 3; showBanner('機関破壊！ 弾薬庫が露出'); }
+    return Math.min(n * 0.6, f.hp - 1);
+  }
+  return n * 2;
+}
 function gearRoll(min) {
   const pool = RARE.map((r, i) => i >= min ? r[2] : 0);
   let x = Math.random() * pool.reduce((a, b) => a + b, 0), rank = min;
@@ -3546,7 +3609,8 @@ function gearPull(n) {
   const c = n === 10 ? 4500 : 500;
   if (save.pt < c) { $('#gRes').textContent = `ポイントが足りません（${save.pt} / ${c}）`; return; }
   save.pt -= c;
-  const got = Array.from({ length: n }, () => gearRoll(0));
+  const roll = () => { const id = gearRoll(save.pity >= 49 ? 3 : 0); save.pity = GEAR[id][1] >= 3 ? 0 : save.pity + 1; return id; };
+  const got = Array.from({ length: n }, roll);
   if (n === 10 && !got.some(id => GEAR[id][1] >= 2)) got[9] = gearRoll(2);
   const cards = got.map(id => {
     const g = GEAR[id], lv = save.gi[id] || 0;
@@ -3555,7 +3619,7 @@ function gearPull(n) {
     else { save.gi[id] = lv + 1; if (lv) tag = `Lv${lv + 1}`; else if (save.eq.length < 3) { save.eq.push(id); tag = 'NEW・装備'; } }
     return { id, g, tag, lv: save.gi[id] };
   });
-  store(); shopUI();
+  daily('pull', n); store(); shopUI();
   gearShow(cards);
 }
 function gearCut(c) {
@@ -3652,7 +3716,8 @@ async function gearShow(cards) {
   btns.forEach(b => { b.disabled = false; });
 }
 function gearUI() {
-  $('#gPt').textContent = `戦果ポイント ${save.pt}　装備 ${save.eq.length}/3`;
+  $('#gPt').textContent = `戦果ポイント ${save.pt}　装備 ${save.eq.length}/3　天井まであと${50 - save.pity}回`;
+  dailyUI();
   $('#gInv').replaceChildren(...Object.keys(save.gi).sort((a, b) => GEAR[b][1] - GEAR[a][1]).map(id => {
     const g = GEAR[id], on = save.eq.includes(id), b = document.createElement('button');
     b.type = 'button'; b.className = 'btn';
@@ -3666,6 +3731,10 @@ function gearUI() {
     };
     return b;
   }));
+  const st = document.createElement('p');
+  st.style.cssText = 'white-space:pre-line;font-size:11px;text-align:left;color:#93c5dc';
+  st.textContent = 'セット効果\n' + SETS.map(x => `${setOn(x) ? '★発動中 ' : '・'}${x[0]}：${x[1].map(id => GEAR[id][0]).join('＋')} → ${Object.entries(x[2]).map(([k, v]) => `${STAT[k]}+${Math.round(v * 100)}%`).join(' ')}`).join('\n');
+  $('#gInv').append(st);
 }
 let save = { pt: 0, own: [], gun: 0, armor: 0, diff: 1, q: 1, map: 1 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}')); } catch (e) {}
@@ -3683,6 +3752,8 @@ function sanitizeSave() {
   const gi = {};
   for (const k of Object.keys(GEAR)) { const lv = Math.floor(+save.gi?.[k]); if (lv > 0) gi[k] = Math.min(5, lv); }
   save.gi = gi;
+  save.pity = clamp(Math.floor(+save.pity) || 0, 0, 49);
+  if (!Array.isArray(save.day?.q) || !save.day.q.every(k => Object.hasOwn(QUESTS, k)) || !save.day.p) delete save.day;
   save.eq = [...new Set(Array.isArray(save.eq) ? save.eq : [])].filter(k => Object.hasOwn(gi, k)).slice(0, 3);
 }
 sanitizeSave();
@@ -4004,7 +4075,7 @@ function fire() {
   const own = shells.slice(n0).filter(q => !q.airBullet);
   for (const q of own) q.ammo = AMMO[ammo][0];
   if (own.length) { ammoLeft[ammo]--; ammoUI(); }
-  if (armed && own.length && !flightMode) { for (const q of own) { q.dmg *= 2.5; q.ult = true; } armed = false; gauge = 0; ultT = 1.2; }
+  if (armed && own.length && !flightMode) { for (const q of own) { q.dmg *= 2.5; q.ult = true; } armed = false; gauge = 0; ultT = 1.2; daily('ult'); }
   if (own.length && cineOn && !cine && tgtShip && tt - cineAt > 12) { cineAt = tt; cine = { s: own[0], t: 0, end: 0, p: new THREE.Vector3() }; }
 }
 function fireRaw() {
@@ -4256,6 +4327,7 @@ $('#play').onclick = () => {
   started = true;
   initAudio();
   applyLoadout();
+  gearLook();
   nextWave();
   startMission();
   if (player.sub) {
