@@ -381,6 +381,36 @@ body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;
 #peri b{position:relative;margin-top:44vmin;font:900 28px serif;color:#ffd36b;text-shadow:0 2px 8px #000}
 #peri.on{animation:peri 1.8s both}
 @keyframes peri{0%{opacity:0;transform:scale(1.5)}15%,75%{opacity:1;transform:none}100%{opacity:0}}
+/* スマホ対応：ボタンや計器の重なりを防ぐ */
+#topRow button,#subbtns button{white-space:nowrap}
+@media(max-width:600px){
+#topRow{top:calc(env(safe-area-inset-top,0px) + 118px)!important;justify-content:flex-start!important;padding-left:8px}
+body.submode #subhud{left:8px;right:auto;transform:none;width:190px;box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 160px);bottom:auto}
+body.submode #depthGauge{margin-top:-28px}
+}
+@media(max-height:520px) and (orientation:landscape){
+#topRow{top:calc(env(safe-area-inset-top,0px) + 8px)!important}
+body.submode #topRow{top:auto!important;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body.submode #subbtns{position:fixed;left:calc(50% + 14px);right:auto;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:200px;z-index:5}
+body.submode #subhud{left:auto;right:calc(env(safe-area-inset-right,0px) + 170px);transform:none;width:170px;box-sizing:border-box;bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+#radar{width:92px;height:92px}
+#quickCombat{display:grid;grid-template-columns:76px 76px;left:auto;right:calc(env(safe-area-inset-right,0px) + 182px);bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:6px}
+#quickCombat button{min-width:0;width:76px;height:40px}
+#sonar{left:calc(env(safe-area-inset-left,0px) + 130px);top:94px;width:80px;height:104px}
+}
+/* スマホ縦：戦闘ボタンが照準に重ならないように2列にする */
+@media(max-width:600px) and (orientation:portrait){
+#quickCombat{display:grid;grid-template-columns:76px 76px;gap:6px;right:calc(env(safe-area-inset-right,0px) + 8px)}
+#quickCombat button{min-width:0;width:76px}
+body.submode #quickCombat{display:none}
+}
+@media(max-width:600px) and (orientation:portrait){
+#topRow{top:calc(env(safe-area-inset-top,0px) + 126px)!important}
+#quickCombat #ammo{font-size:10px;white-space:nowrap;padding:0 2px}
+}
+@media(max-height:520px) and (orientation:landscape){
+body.submode #topRow{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;justify-content:flex-start!important;padding-left:calc(env(safe-area-inset-left,0px) + 300px)}
+}
 </style>
 <script type="importmap">
 {
@@ -392,7 +422,7 @@ body.submode .dg-track::after{content:"";position:absolute;left:-8px;right:-8px;
 </script>
 </head>
 <body>
-<div style="position:fixed;left:0;right:0;top:calc(86px + env(safe-area-inset-top,0px));display:flex;gap:8px;justify-content:center;z-index:5;pointer-events:none">
+<div id="topRow" style="position:fixed;left:0;right:0;top:calc(86px + env(safe-area-inset-top,0px));display:flex;gap:8px;justify-content:center;z-index:5;pointer-events:none">
 <button type="button" id="rocket" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#ffb36b;font-weight:700">ロケット</button>
 <button type="button" id="ping" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#9ff0a8;font-weight:700">アクティブ</button>
 <button type="button" id="silent" style="pointer-events:auto;padding:6px 12px;border-radius:8px;border:1px solid #fff5;background:#06141ccc;color:#bfe;font-weight:700">静粛</button>
