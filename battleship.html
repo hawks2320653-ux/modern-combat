@@ -4757,6 +4757,36 @@ function netBind(c, host) {
 const netHello = () => netSend({ t: 'hello', ship: selShip, mode: netMode, map: save.map, sub: subMode() });
 let hostShip = null;
 function netData(d, host) {
+  // WebRTC peer data is untrusted input: reject malformed or out-of-range packets
+  // before they can reach Three.js objects or mutate the simulation state.
+  if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.t !== 'string') return;
+  const finiteFields = (obj, fields) => fields.every(k => Number.isFinite(obj[k]));
+  if (d.t === 'hello') {
+    if (typeof d.ship !== 'string' || !SHIPS[d.ship] ||
+        !['duel', 'coop', 'crew'].includes(d.mode) ||
+        !Number.isFinite(Number(d.map)) || typeof d.sub !== 'boolean') return;
+  } else if (d.t === 's') {
+    if (!finiteFields(d, ['x', 'z', 'h', 'v', 'hp']) ||
+        Math.abs(d.x) > 100000 || Math.abs(d.z) > 100000 ||
+        Math.abs(d.h) > 100 || Math.abs(d.v) > 500 ||
+        d.hp < 0 || d.hp > 1000000 ||
+        (d.dp !== undefined && (!Number.isFinite(d.dp) || Math.abs(d.dp) > 1000))) return;
+  } else if (d.t === 'shell') {
+    if (!finiteFields(d, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'dmg']) ||
+        ['x', 'y', 'z'].some(k => Math.abs(d[k]) > 100000) ||
+        ['vx', 'vy', 'vz'].some(k => Math.abs(d[k]) > 2000) ||
+        d.dmg <= 0 || d.dmg > 10000 ||
+        (d.td !== undefined && !Number.isFinite(d.td))) return;
+  } else if (d.t === 'fleet') {
+    if (!Array.isArray(d.f) || d.f.length > 100 ||
+        (d.al !== undefined && (!Array.isArray(d.al) || d.al.length > 32)) ||
+        !d.f.every(a => Array.isArray(a) && a.length >= 12 &&
+          (typeof a[0] === 'number' || typeof a[0] === 'string') &&
+          typeof a[1] === 'string' && a.slice(2, 12).every(Number.isFinite)) ||
+        (d.al !== undefined && !d.al.every(a => Array.isArray(a) && a.length >= 8 &&
+          (typeof a[0] === 'number' || typeof a[0] === 'string') &&
+          typeof a[1] === 'string' && a.slice(2, 8).every(Number.isFinite)))) return;
+  }
   if (d.t === 'hello' && !foeShip && !started) {
     const def = SHIPS[d.ship] || SHIPS.nagato;
     if (!host) { netMode = d.mode; buildMap(d.map ?? 0); if (subMode() !== !!d.sub) { save.mode = d.sub ? 'sub' : 'fleet'; modeApply(); } hostShip = d.ship; netHello(); }
