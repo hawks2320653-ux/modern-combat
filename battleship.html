@@ -2909,7 +2909,7 @@ function toggleDive() {
   toast(`目標深度 ${-player.diveTarget}m`, 1.2);
 }
 function fireSub() {
-  if (!started || over || paused || player.sink || subReload > 0) return;
+  if (!started || over || paused || userPause || player?.sink || subReload > 0) return;
   subReload = player.subRel;
   let tx = tgtPoint.x, tz = tgtPoint.z;
   if (tgtShip && !tgtShip.sink) {
@@ -3010,7 +3010,7 @@ function updSub(dt) {
   }
 }
 function fireRocket() {
-  if (!flightMode || rocketCd > 0 || over || paused) return;
+  if (!flightMode || rocketCd > 0 || over || paused || userPause) return;
   let tg = null, bd = 800;
   for (const f of foes) { if (f.sink) continue; const d = Math.hypot(f.x - flightX, f.z - flightZ); if (d < bd) { bd = d; tg = f; } }
   if (!tg) return toast('射程内に目標なし', 1);
@@ -3107,7 +3107,7 @@ let pReload = 0, secondaryReload = 0, torpedoReload = 0, airReload = 0;
 function toggleAircraft() {
   if (player?.sub) return toast('潜水艦は航空機を搭載しません', 1.2);
   if (crew() && !isHost) return;
-  if (!started || over || paused || player?.sink || !player) return;
+  if (!started || over || paused || userPause || player?.sink || !player) return;
   if (flightMode) {
     scene.remove(flightCraft); flightCraft = null; flightMode = null;
     $('#board').firstChild.textContent = '搭乗 '; $('#board').querySelector('small').textContent = 'BOARD';
@@ -3610,9 +3610,21 @@ function gearPull(n) {
   const c = n === 10 ? 4500 : 500;
   if (save.pt < c) { $('#gRes').textContent = `ポイントが足りません（${save.pt} / ${c}）`; return; }
   save.pt -= c;
-  const roll = () => { const id = gearRoll(save.pity >= 49 ? 3 : 0); save.pity = GEAR[id][1] >= 3 ? 0 : save.pity + 1; return id; };
-  const got = Array.from({ length: n }, roll);
-  if (n === 10 && !got.some(id => GEAR[id][1] >= 2)) got[9] = gearRoll(2);
+  const roll = (minimumRank = 0) => {
+    const guaranteedRank = save.pity >= 49 ? 3 : 0;
+    const id = gearRoll(Math.max(minimumRank, guaranteedRank));
+    // Pity is updated only from the result that is actually awarded.
+    save.pity = GEAR[id][1] >= 3 ? 0 : Math.min(49, save.pity + 1);
+    return id;
+  };
+  let got;
+  if (n === 10) {
+    got = Array.from({ length: 9 }, () => roll());
+    const hasSR = got.some(id => GEAR[id][1] >= 2);
+    got.push(roll(hasSR ? 0 : 2));
+  } else {
+    got = Array.from({ length: n }, () => roll());
+  }
   const cards = got.map(id => {
     const g = GEAR[id], lv = save.gi[id] || 0;
     let tag = 'NEW';
@@ -3742,6 +3754,10 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('irontide') || '{}'));
 function sanitizeSave() {
   if (!Number.isFinite(+save.pt) || +save.pt < 0) save.pt = 0; else save.pt = Math.floor(+save.pt);
   if (!Array.isArray(save.own)) save.own = [];
+  const isRecord = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (!isRecord(save.lo)) save.lo = {};
+  if (!isRecord(save.ach)) save.ach = {};
+  if (!isRecord(save.gi)) save.gi = {};
   if (!Number.isFinite(+save.gun)) save.gun = 0; else save.gun = clamp(Math.floor(+save.gun), 0, 5);
   if (!Number.isFinite(+save.armor)) save.armor = 0; else save.armor = clamp(Math.floor(+save.armor), 0, 5);
   if (![0,1,2].includes(+save.diff)) save.diff = 1; else save.diff = +save.diff;
@@ -3754,11 +3770,25 @@ function sanitizeSave() {
   for (const k of Object.keys(GEAR)) { const lv = Math.floor(+save.gi?.[k]); if (lv > 0) gi[k] = Math.min(5, lv); }
   save.gi = gi;
   save.pity = clamp(Math.floor(+save.pity) || 0, 0, 49);
-  if (!Array.isArray(save.day?.q) || !save.day.q.every(k => Object.hasOwn(QUESTS, k)) || !save.day.p) delete save.day;
+  if (!isRecord(save.day) || !Array.isArray(save.day.q) ||
+      !save.day.q.every(k => Object.hasOwn(QUESTS, k)) || !isRecord(save.day.p)) {
+    delete save.day;
+  } else {
+    for (const k of Object.keys(save.day.p)) {
+      const v = Math.floor(Number(save.day.p[k]));
+      save.day.p[k] = Number.isFinite(v) ? clamp(v, 0, 1000000) : 0;
+    }
+  }
+  if (!Number.isFinite(+save.vol)) save.vol = 0.8;
+  save.vol = clamp(+save.vol, 0, 1);
+  save.bgm = save.bgm === 0 ? 0 : 1;
   save.eq = [...new Set(Array.isArray(save.eq) ? save.eq : [])].filter(k => Object.hasOwn(gi, k)).slice(0, 3);
 }
 sanitizeSave();
-const store = () => { try { localStorage.setItem('irontide', JSON.stringify(save)); } catch (e) {} };
+const store = () => {
+  try { localStorage.setItem('irontide', JSON.stringify(save)); return true; }
+  catch (e) { console.error('WORLD SEA WAR: save failed', e); return false; }
+};
 const cost = k => save.own.includes(k) ? 0 : COST[k] ?? 1500;
 function shopUI() {
   achUI(); gearUI();
@@ -4080,7 +4110,7 @@ function fire() {
   if (own.length && cineOn && !cine && tgtShip && tt - cineAt > 12) { cineAt = tt; cine = { s: own[0], t: 0, end: 0, p: new THREE.Vector3() }; }
 }
 function fireRaw() {
-  if (!started || over || paused || player?.sink || !player) return;
+  if (!started || over || paused || userPause || player?.sink || !player) return;
   if (flightMode && flightCraft) {
     if (airReload > 0) return;
     airReload = flightMode === 'fighter' ? 0.12 : 0.32;
@@ -4159,7 +4189,7 @@ const secSide = [0, 0];
 function fireSecondary() {
   if (player?.sub) return;
   if (crew() && isHost) return;
-  if (!started || over || paused || player?.sink || !player) return;
+  if (!started || over || paused || userPause || player?.sink || !player) return;
   const rel = Math.atan2(tgtPoint.x - player.x, tgtPoint.z - player.z) - player.h, side = Math.sin(rel) >= 0 ? 1 : -1, si = side > 0 ? 0 : 1;
   if (secSide[si] > 0) return;
   secSide[si] = 2.2;
@@ -4181,7 +4211,7 @@ function fireSecondary() {
 function fireTorpedo() {
   if (player?.sub) return fireSub();
   if (crew() && isHost) return;
-  if (!started || over || paused || player?.sink || !player || !player.torpedoCapable || torpedoReload > 0) return;
+  if (!started || over || paused || userPause || player?.sink || !player || !player.torpedoCapable || torpedoReload > 0) return;
   torpedoReload = 12;
   const torpedoAim = getForwardArcTarget(player.x, player.z, tgtPoint.x, tgtPoint.z, player.h, Math.PI * 0.25);
   const base = torpedoAim.angle;
@@ -4398,6 +4428,17 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+function releaseAllInput() {
+  for (const key of Object.keys(keys)) keys[key] = false;
+  rudderHold = 0;
+  lid = null;
+  // Clear only held rudder controls; other .on classes represent persistent UI state.
+  document.querySelectorAll('.rud-btn.on').forEach(el => el.classList.remove('on'));
+}
+addEventListener('blur', releaseAllInput);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAllInput();
+});
 
 let lid = null, lx = 0, ly = 0;
 const look = $('#look');
@@ -4601,6 +4642,7 @@ function netData(d, host) {
   } else if (d.t === 'fleet' && !host) {
     applyFleet(d);
   } else if (d.t === 'hit' && host) {
+    if (!Number.isFinite(d.n) || d.n <= 0 || d.n > 10000) return;
     const f = foes.find(e => e.id === d.id);
     if (f) dmgShip(f, d.n, f.x, f.g.position.y + f.H, f.z);
   } else if (d.t === 'clear' && !host) {
