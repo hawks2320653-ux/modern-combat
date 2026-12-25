@@ -3647,67 +3647,122 @@ function gearCut(c) {
     el.onclick = () => { if (performance.now() - t0 < 700) return; el.classList.remove('on'); setTimeout(done, 60); };
   });
 }
-// 建造ドックのムービー。rare（SR以上）は豪華版
+// 建造ドックのムービー。SR以上はランクが一段ずつ昇格する
 function gearMovie(rank) {
   return new Promise(done => {
-    const cv = $('#movie'), c = cv.getContext('2d'), rare = rank >= 2, end = rare ? 6.2 + Math.max(0, rank - 3) : 3.8;
-    const W = cv.width = 450, H = cv.height = Math.max(700, Math.round(450 * innerHeight / innerWidth));
-    const gold = RARE[Math.max(2, rank)][1], sparks = [], t0 = performance.now();
-    let over = false, last = 0, clank = 0, hit = false;
+    const cv = $('#movie'), c = cv.getContext('2d'), rare = rank >= 2;
+    const W = 450, H = Math.max(700, Math.round(450 * innerHeight / innerWidth));
+    const k = clamp(Math.min(innerWidth / W, innerHeight / H) * (devicePixelRatio || 1), 1.5, 3);
+    cv.width = W * k; cv.height = H * k;
+    const COL = ['#4ad2ff', '#4ad2ff', '#c77dff', '#ffd24a', '#ff4a3a', '#6fffd2'];
+    const steps = rare ? rank - 1 : 0, T1 = 2.4, STEP = 0.7, T2 = T1 + 0.9 + steps * STEP, end = T2 + (rare ? 3.6 : 1.8);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cx = W / 2, floor = H * 0.64, P = [], stars = Array.from({ length: 90 }, () => [rnd(0, W), rnd(0, floor), rnd(0.5, 2)]);
+    let t0 = performance.now(), last = 0, over = false, stage = 0, boomed = false, clank = 0, heart = 0, shake = 0, flash = 0;
+    const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
     const finish = () => { if (over) return; over = true; cv.style.display = 'none'; done(); };
+    const opened = performance.now();
     cv.style.display = 'block';
-    cv.onclick = () => { if (performance.now() - t0 > 500) finish(); };
-    const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-    const poly = (col, pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.fill(); };
-    const text = (t, y, size, col) => { c.font = `900 ${size}px serif`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#000'; c.strokeText(t, W / 2, y); c.fillStyle = col; c.fillText(t, W / 2, y); };
+    cv.onclick = () => { if (performance.now() - opened < 500) return; const t = (performance.now() - t0) / 1000; if (t < T2) t0 -= (T2 - t) * 1000; else if (t > T2 + 0.8) finish(); };
+    const grad = (y0, y1, ...cols) => { const g = c.createLinearGradient(0, y0, 0, y1); cols.forEach((v, i) => g.addColorStop(i / (cols.length - 1), v)); return g; };
+    const box = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+    const poly = (f, pts) => { c.fillStyle = f; c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.fill(); };
+    const glow = (x, y, r, col, a = 1) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.globalAlpha = a; box(x - r, y - r, r * 2, r * 2, g); c.globalAlpha = 1; };
+    const text = (s, y, size, col, sc = 1) => {
+      c.save(); c.translate(cx, y); c.scale(sc, sc); c.textAlign = 'center'; c.lineJoin = 'round';
+      c.font = `italic 900 ${size}px serif`; size = Math.min(size, size * (W - 30) / c.measureText(s).width); c.font = `italic 900 ${size}px serif`;
+      c.lineWidth = size * 0.18; c.strokeStyle = '#000'; c.strokeText(s, 0, 0);
+      c.shadowColor = col; c.shadowBlur = 24; c.fillStyle = grad(-size, 8, '#fff', col); c.fillText(s, 0, 0); c.restore();
+    };
+    const burst = (x, y, n, col, v0 = 260, g = 180) => { for (let i = 0; i < n && P.length < 700; i++) { const a = rnd(0, TAU), v = rnd(v0 * 0.2, v0); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g, l: rnd(0.5, 1.4), col }); } };
     const frame = () => {
       if (over) return;
-      const t = (performance.now() - t0) / 1000, dt = Math.min(0.05, t - last); last = t;
+      const t = (performance.now() - t0) / 1000, dt = clamp(t - last, 0, 0.05); last = t;
       if (t > end) return finish();
-      const cx = W / 2, floor = H * 0.66, build = clamp(t / 2.4, 0, 1), flashT = t - 2.8, fancy = rare && flashT > 0;
-      c.save(); c.clearRect(0, 0, W, H);
-      if (fancy && flashT < 0.7) c.translate(rnd(-9, 9), rnd(-9, 9));
-      const bg = c.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, fancy ? '#2a1400' : '#06131f'); bg.addColorStop(1, fancy ? '#7a4a00' : '#163247');
-      box(-10, -10, W + 20, H + 20, bg);
-      if (fancy) for (let i = 0; i < 14; i++) {
-        const a = i / 14 * TAU + t * 0.6;
-        c.globalAlpha = 0.3;
-        poly(rank === 5 ? `hsl(${i * 26 + t * 120},95%,60%)` : gold, [[cx, floor - 60], [cx + Math.cos(a) * H, floor - 60 + Math.sin(a) * H], [cx + Math.cos(a + 0.16) * H, floor - 60 + Math.sin(a + 0.16) * H]]);
-        c.globalAlpha = 1;
+      const after = t - T2, build = clamp(t / T1, 0, 1), charging = t > T1 && after < 0;
+      const st = charging ? clamp(Math.floor((t - T1 - 0.5) / STEP), 0, steps) : after >= 0 ? steps : 0;
+      const col = after >= 0 ? COL[rank] : COL[st + 1];
+      const lr = rank === 5 && after >= 0, hue = i => lr ? `hsl(${(i * 40 + t * 160) % 360},100%,62%)` : col;
+      if (st > stage) { stage = st; shake = 14; flash = 0.45; burst(cx, floor - 70, 90, COL[st + 1], 380); beep(160 * st, 640 * st, 0.5, 0.2, 'sawtooth'); beep(90, 35, 0.5, 0.3); buzz(60); }
+      if (!boomed && after >= 0) {
+        boomed = true; shake = rare ? 24 : 6; flash = rare ? 1 : 0.4; buzz(rare ? [120, 60, 220] : 40);
+        burst(cx, floor - 70, rare ? 260 : 60, col, rare ? 520 : 220);
+        beep(70, 28, 1.3, 0.35);
+        (rare ? [523, 659, 784, 1047, 1319] : [523, 784]).forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.9, 0.11, 'triangle'), i * 110));
       }
-      // ドックの壁、床、クレーン
-      for (let i = 0; i < 6; i++) box(i * 90, floor - 190, 4, 190, '#22455c');
-      box(0, floor - 190, W, 6, '#2f5a75'); box(0, floor, W, H - floor, '#0b1a26'); box(0, floor, W, 8, '#5b6b73');
-      for (const [bx, dir] of [[34, 1], [W - 46, -1]]) {
-        box(bx, floor - 260, 12, 260, '#b9772a'); box(dir > 0 ? bx : bx - 118, floor - 260, 130, 9, '#d8912f');
-        const hx = bx + 6 + dir * (60 + Math.sin(t * 2.4 + dir) * 45), len = 60 + Math.sin(t * 3) * 22;
-        box(hx, floor - 251, 2, len, '#cfd8dc'); if (build < 1) box(hx - 18, floor - 251 + len, 38, 14, '#77909c');
+      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
+      c.save();
+      if (!calm) { c.translate(rnd(-shake, shake), rnd(-shake, shake)); const z = 1 + (after < 0 ? Math.min(t / T2, 1) * 0.12 : 0.04); c.translate(cx, floor - 80); c.scale(z, z); c.translate(-cx, 80 - floor); }
+      shake *= Math.pow(0.02, dt);
+      // 夜空、サーチライト、ドック
+      box(-60, -60, W + 120, H + 120, grad(0, H, '#01040a', after >= 0 && rare ? '#3a1c00' : '#0d2a44', '#02080f'));
+      for (const [x, y, r] of stars) box(x, y, r, r, `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(t * 2 + x))})`);
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) { const bx = 30 + i * 130, a = Math.sin(t * (charging ? 3 : 1) + i * 1.7) * 0.5; c.globalAlpha = 0.13; poly(hue(i), [[bx, floor], [bx + Math.sin(a - 0.08) * H, floor - Math.cos(a) * H], [bx + Math.sin(a + 0.08) * H, floor - Math.cos(a) * H]]); }
+      c.globalAlpha = 1;
+      if (after >= 0 && rare) for (let i = 0; i < 20; i++) { const a = i / 20 * TAU + t * 0.5; c.globalAlpha = 0.22; poly(hue(i), [[cx, floor - 70], [cx + Math.cos(a) * H, floor - 70 + Math.sin(a) * H], [cx + Math.cos(a + 0.12) * H, floor - 70 + Math.sin(a + 0.12) * H]]); c.globalAlpha = 1; }
+      glow(cx, floor - 70, 130 + st * 30 + (after >= 0 ? 90 : 0), col, charging || after >= 0 ? 0.65 : 0.2);
+      c.globalCompositeOperation = 'source-over';
+      box(-60, floor, W + 120, H, grad(floor, H, '#1d3344', '#03080d'));
+      for (let i = -6; i <= 6; i++) poly('rgba(120,200,255,.12)', [[cx + i * 34, floor], [cx + i * 120, H], [cx + i * 120 + 3, H]]);
+      for (const [bx, d] of [[26, 1], [W - 40, -1]]) {
+        const steel = grad(floor - 290, floor, '#ffc45a', '#7a4510');
+        box(bx, floor - 290, 14, 290, steel); box(d > 0 ? bx : bx - 126, floor - 290, 140, 11, steel);
+        for (let y = floor - 280; y < floor - 20; y += 28) poly('#3a220a', [[bx, y], [bx + 14, y + 24], [bx + 14, y + 28], [bx, y + 4]]);
+        const hx = bx + 7 + d * (64 + Math.sin(t * 2.4 + d) * 44), len = 62 + Math.sin(t * 3) * 24;
+        box(hx, floor - 279, 2, len, '#dfe8ee'); if (build < 1) box(hx - 20, floor - 279 + len, 42, 15, grad(floor - 279 + len, floor - 264 + len, '#b7c7d1', '#4c606c'));
+        glow(bx + 7, floor - 294, 16, '#ff5a3c', Math.abs(Math.sin(t * 4)));
       }
-      // 艦（下から順に組み上がり、完成後にせり上がる）
-      const up = clamp((t - 2.6) / 1, 0, 1) * 26, y = floor - 10 - up;
-      c.save(); c.beginPath(); c.rect(0, y - 150 * build, W, 160); c.clip();
-      poly(fancy ? '#4a3a22' : '#566873', [[60, y - 48], [400, y - 48], [360, y], [92, y]]);
-      box(92, y - 12, 268, 12, '#7c2a22'); box(172, y - 90, 106, 42, '#7f929d'); box(205, y - 134, 40, 44, '#91a3ad'); box(223, y - 150, 4, 18, '#cfd8dc'); box(254, y - 116, 18, 28, '#3d4c55');
-      for (const [gx, d] of [[112, -1], [144, -1], [312, 1]]) { box(gx, y - 64, 30, 16, '#8b9da7'); box(d < 0 ? gx - 24 : gx + 30, y - 59, 24, 5, '#c3ced4'); }
+      // 艦
+      const up = clamp(after / 0.9, 0, 1) * 34, y = floor - 12 - up + (after > 0 ? Math.sin(t * 2.5) * 3 : 0);
+      c.save(); c.beginPath(); c.rect(0, y - 168 * build, W, 200); c.clip();
+      const metal = grad(y - 160, y, '#eef5f9', '#8fa3b0', '#3f525f'), dark = grad(y - 52, y, '#8496a2', '#23323c');
+      poly(dark, [[44, y - 52], [130, y - 46], [424, y - 54], [372, y], [88, y]]); poly('#8e241a', [[76, y - 14], [386, y - 14], [372, y], [88, y]]);
+      box(68, y - 50, 338, 3, '#dfeaf0');
+      for (let x = 100; x < 370; x += 14) glow(x, y - 30, 5, '#ffe9a8');
+      box(160, y - 80, 130, 30, metal); box(188, y - 112, 72, 32, metal); box(205, y - 142, 38, 30, metal); box(222, y - 168, 4, 26, '#e8f0f4'); box(209, y - 134, 30, 5, '#12212c');
+      for (const x of [262, 284]) poly(metal, [[x, y - 80], [x + 4, y - 122], [x + 17, y - 122], [x + 19, y - 80]]);
+      for (const [x, lift, d] of [[88, 0, -1], [124, 15, -1], [306, 15, 1], [346, 0, 1]]) {
+        box(x + 6, y - 58 - lift, 22, lift + 8, '#5c707c'); poly(metal, [[x, y - 54 - lift], [x + 6, y - 70 - lift], [x + 28, y - 70 - lift], [x + 34, y - 54 - lift]]);
+        for (const gy of [66, 61]) box(d < 0 ? x - 30 : x + 30, y - gy - lift, 36, 3, '#d5e0e6');
+      }
+      if (after >= 0 && rare) { c.globalCompositeOperation = 'lighter'; const sx = ((t * 320) % 700) - 100; poly('rgba(255,255,255,.35)', [[sx, y - 170], [sx + 24, y - 170], [sx - 40, y], [sx - 64, y]]); }
       c.restore();
-      // 溶接の火花、完成後は豪華版だけ花火
-      if (build < 1) for (let i = 0; i < 3; i++) sparks.push({ x: rnd(80, 380), y: y - 150 * build, vx: rnd(-90, 90), vy: rnd(-130, 20), l: 0.6, col: '#ffcf6a' });
-      else if (fancy && Math.random() < dt * 7) { const x = rnd(60, W - 60), fy = rnd(60, floor - 200), col = ['#ffd24a', '#fff', '#ff7ad1', '#6fe8ff'][Math.floor(rnd(0, 4))]; for (let i = 0; i < 36; i++) { const a = rnd(0, TAU), v = rnd(40, 190); sparks.push({ x, y: fy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: rnd(0.6, 1.2), col }); } }
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const q = sparks[i]; q.l -= dt; q.vy += 160 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-        if (q.l <= 0) sparks.splice(i, 1); else box(q.x, q.y, 3, 3, q.col);
+      // 火花と充填の粒子
+      if (build < 1) { const sx = rnd(70, 400); burst(sx, y - 168 * build, 4, '#ffcf6a', 150, 420); glow(sx, y - 168 * build, 26, '#fff1b0'); if (t > clank) { clank = t + 0.26; beep(rnd(600, 1100), 220, 0.1, 0.07, 'square'); } }
+      if (t < T2 && t > heart) { heart = t + Math.max(0.18, 0.6 - t * 0.09); beep(75, 40, 0.14, 0.3); }
+      c.globalCompositeOperation = 'lighter';
+      if (charging) {
+        for (let i = 0; i < 60; i++) { const a = i * 2.4, r = 300 * (1 - (t * 1.4 + i / 60) % 1); c.strokeStyle = hue(i); c.lineWidth = 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * r, floor - 70 + Math.sin(a) * r); c.lineTo(cx + Math.cos(a) * (r + 22), floor - 70 + Math.sin(a) * (r + 22)); c.stroke(); }
+        if (rare && st >= 2) for (let i = 0; i < 3; i++) { let x = rnd(60, 390), ly = 0; c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, 0); while (ly < floor - 130) { ly += 45; x += rnd(-35, 35); c.lineTo(x, ly); } c.stroke(); }
       }
-      if (build < 1 && t > clank) { clank = t + 0.32; beep(rnd(500, 800), 200, 0.12, 0.08, 'square'); }
-      if (!hit && t > 2.8) { hit = true; if (rare) { beep(220, 880, 1.2, 0.18, 'sawtooth'); beep(330, 1320, 1.4, 0.12); } else beep(520, 660, 0.4, 0.12); }
-      // 豪華版の前ぶれ：赤い警報灯
-      if (rare && t > 1.9 && t < 2.8 && Math.floor(t * 8) % 2) { c.fillStyle = 'rgba(255,30,10,.35)'; c.fillRect(-10, -10, W + 20, H + 20); text('！！ 超弩級反応 ！！', H * 0.2, 36, '#ff5a3c'); }
-      else if (t < 2.8) text('建造中…', H * 0.2, 34, '#dff4ff');
-      else text(rare ? (['大成功！', '伝説の艤装、完成！', '究極の艤装、降臨！', '神話の艤装、覚醒！'][rank - 2]) : '建造完了', H * 0.2, rare ? 44 : 34, rare ? gold : '#dff4ff');
-      if (rare && flashT > 0 && flashT < 0.5) { c.fillStyle = `rgba(255,255,255,${1 - flashT * 2})`; c.fillRect(-10, -10, W + 20, H + 20); }
-      box(70, floor + 34, 310, 8, '#000'); box(70, floor + 34, 310 * build, 8, fancy ? gold : '#4ad2ff');
-      text('タップでスキップ', floor + 76, 16, '#9ab8c8');
+      if (after >= 0) {
+        for (let i = 0; i < 3; i++) { const r = (after - i * 0.18) * 520; if (r > 0 && r < 600) { c.strokeStyle = hue(i * 3); c.globalAlpha = 1 - r / 600; c.lineWidth = 10; c.beginPath(); c.ellipse(cx, floor - 70, r, r * 0.6, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
+        if (rare && Math.random() < dt * (3 + rank * 2)) { burst(rnd(50, 400), rnd(50, floor - 220), 50, hue(Math.floor(rnd(0, 9))), 200, 110); beep(rnd(200, 400), 60, 0.25, 0.1, 'square'); }
+        if (rank >= 3 && P.length < 600) for (let i = 0; i < 3; i++) P.push({ x: rnd(0, W), y: -10, vx: rnd(-20, 20), vy: rnd(90, 220), g: 20, l: 3, col: hue(Math.floor(rnd(0, 9))) });
+      }
+      for (let i = P.length - 1; i >= 0; i--) {
+        const q = P[i]; q.l -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.l <= 0) { P.splice(i, 1); continue; }
+        c.globalAlpha = Math.min(1, q.l * 1.6); c.strokeStyle = q.col; c.lineWidth = 2.6; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * 0.03, q.y - q.vy * 0.03); c.stroke();
+      }
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       c.restore();
+      // 文字とゲージ
+      const pop = x => 1 + Math.max(0, 1 - x * 5) * 1.6;
+      if (t < T1) { text('建造中…', H * 0.17, 40, COL[1]); text(`${Math.floor(build * 100)}%`, floor + 92, 34, '#8fe4ff'); }
+      else if (charging) {
+        if (st > 0) { const s = t - T1 - 0.5 - st * STEP; text('昇格！', H * 0.17, 64, col, pop(s)); }
+        else text(rare ? '高エネルギー反応…' : '仕上げ中…', H * 0.17, 36, col, 1 + Math.sin(t * 14) * 0.04);
+      } else {
+        text(['建造完了', '建造完了', '大成功！', '伝説の艤装！', '究極の艤装、降臨！', '神話の艤装、覚醒！'][rank], H * 0.17, rare ? 54 : 40, col, pop(after));
+        if (rare) { text(RARE[rank][0], H * 0.17 + 92, 86, col, pop(after - 0.3)); text('★'.repeat(rank + 1), floor + 90, 40, '#ffd24a', pop(after - 0.55)); }
+      }
+      box(70, floor + 30, 310, 10, '#000'); box(72, floor + 32, 306 * build, 6, col);
+      text(after < 0 ? 'タップで結果へ急ぐ' : 'タップで次へ', floor + 140, 15, '#9ab8c8');
+      const vg = c.createRadialGradient(cx, H / 2, H * 0.3, cx, H / 2, H * 0.72); vg.addColorStop(0, 'transparent'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); box(0, 0, W, H, vg);
+      if (flash > 0) { box(0, 0, W, H, `rgba(255,255,255,${Math.min(flash, 1) * (calm ? 0.3 : 0.95)})`); flash -= dt * 2.2; }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
